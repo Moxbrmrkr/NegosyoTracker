@@ -30,6 +30,14 @@ public class TransactionService : ITransactionService
         _users = users;
     }
 
+    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(int page, int pageSize, ClaimsPrincipal principal)
+    {
+        if (page < 1 || page > 10000 || pageSize < 1 || pageSize > 100)
+            throw new RuleException("Page must be 1–10000 and page size must be 1–100.");
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        return await _repository.GetPageAsync(owner.BusinessId, page, pageSize);
+    }
+
     public async Task<SubmissionViewModel> RecordAsync(TransactionViewModel request, string key, ClaimsPrincipal principal)
     {
         var owner = await CurrentOwner.GetAsync(principal, _users);

@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
     UPDATE: (id) => `/customers/${encodeURIComponent(id)}`,
   },
   TRANSACTIONS: {
+    GET_PAGE: '/transactions',
     CREATE: '/transactions',
     VOID: (id) => `/transactions/${encodeURIComponent(id)}/void`,
     UPDATE_NOTES: (id) => `/transactions/${encodeURIComponent(id)}/notes`,

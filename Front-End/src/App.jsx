@@ -62,7 +62,7 @@ export function App() {
     notify('Saved to your business records');
   }
   useEffect(() => {
-    if (!state || !range) return;
+    if (!state || !range || !['Dashboard', 'Reports'].includes(page)) return;
     let alive = true;
     setReportBusy(true);
     setReportError('');

@@ -7,6 +7,10 @@ public static class RequestPipeline
 {
     public static void UseNegosyoRequestPipeline(this WebApplication app)
     {
+        var trustedProxies = app.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? [];
+        if (trustedProxies.Length > 0)
+            app.UseForwardedHeaders();
+
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
@@ -28,6 +32,14 @@ public static class RequestPipeline
                 context.Response.StatusCode = e.Status;
                 await context.Response.WriteAsJsonAsync(new {
                     error = e.Message
+                });
+            }
+            catch (BadHttpRequestException e)
+            {
+                context.Response.StatusCode = e.StatusCode;
+                await context.Response.WriteAsJsonAsync(new ErrorViewModel
+                {
+                    Error = e.StatusCode == 413 ? "Request is too large. Maximum size is 64 KB." : "Invalid HTTP request."
                 });
             }
             catch (AntiforgeryValidationException)
@@ -58,10 +70,16 @@ public static class RequestPipeline
         app.UseStaticFiles();
         app.UseRouting();
         app.UseAuthentication();
-        app.UseAuthorization();
         app.UseRateLimiter();
+        app.UseAuthorization();
         app.Use(async (context, next) =>
         {
+            if (context.Request.Path.StartsWithSegments("/api") && context.Request.ContentLength > Negosyo.API.Configuration.ApiSecurityConfiguration.MaxBodyBytes)
+            {
+                context.Response.StatusCode = 413;
+                await context.Response.WriteAsJsonAsync(new ErrorViewModel { Error = "Request is too large. Maximum size is 64 KB." });
+                return;
+            }
             if (context.Request.Path.StartsWithSegments("/api") && context.Request.Method is "POST" or "PUT" or "DELETE" or "PATCH")
                 await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context);
             await next();

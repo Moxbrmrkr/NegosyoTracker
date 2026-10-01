@@ -82,17 +82,18 @@ internal static class TransactionRules
                     .OrderBy(x => x.DueDate)
                     .ThenBy(x => x.CreatedAt)
                     .ToList();
+                var allocatedAmounts = AllocatedAmounts(entries, allocations);
                 var eligible = debts
-                    .Where(x => Balance(x, entries, allocations) > 0)
+                    .Where(x => Balance(x, allocatedAmounts) > 0)
                     .ToList();
-                if (request.Amount > eligible.Sum(x => Balance(x, entries, allocations)))
+                if (request.Amount > eligible.Sum(x => Balance(x, allocatedAmounts)))
                     throw new RuleException("Payment exceeds the outstanding balance available on this date.");
                 var receipt = await AddAsync("Payment", request.Amount);
                 receipt.Method = Method(request.Method);
                 var remaining = request.Amount;
                 foreach (var debt in eligible)
                 {
-                    var part = Math.Min(remaining, Balance(debt, entries, allocations));
+                    var part = Math.Min(remaining, Balance(debt, allocatedAmounts));
                     if (part <= 0)
                         continue;
                     repository.AddAllocation(new Allocation

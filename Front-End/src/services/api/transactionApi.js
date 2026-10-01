@@ -17,3 +17,10 @@ export const updateTransactionNotes = async (id, notes) => {
   const response = await apiClient.put(API_ENDPOINTS.TRANSACTIONS.UPDATE_NOTES(id), { notes });
   return response.data || null;
 };
+
+export const getTransactionPage = async (page = 1, pageSize = 50) => {
+  const response = await apiClient.get(API_ENDPOINTS.TRANSACTIONS.GET_PAGE, {
+    params: { page, pageSize },
+  });
+  return response.data;
+};

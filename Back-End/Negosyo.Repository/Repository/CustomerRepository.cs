@@ -25,8 +25,8 @@ public class CustomerRepository : ICustomerRepository
                 Notes = item.Notes,
                 Archived = item.Archived
             })
-            .ToListAsync();
-        return result;
+            .Take(QueryLimits.Customers + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.Customers);
     }
 
     public async Task<Customer?> FindForUpdateAsync(int businessId, int customerId)

@@ -63,15 +63,25 @@ public static class Ledger
         List<Allocation> allocations,
         DateOnly? asOf = null)
     {
-        var paid = allocations
-            .Where(allocation => allocation.DebtId == debt.Id)
-            .Where(allocation => entries.Any(payment =>
-                payment.Id == allocation.PaymentId &&
-                payment.VoidedAt == null &&
-                (asOf == null || payment.Date <= asOf)))
-            .Sum(allocation => allocation.Amount);
+        return Balance(debt, AllocatedAmounts(entries, allocations, asOf));
+    }
 
-        return debt.Amount - paid;
+    public static Dictionary<int, decimal> AllocatedAmounts(
+        List<Entry> entries,
+        List<Allocation> allocations,
+        DateOnly? asOf = null)
+    {
+        var activePaymentIds = entries
+            .Where(entry => entry.VoidedAt == null && (asOf == null || entry.Date <= asOf))
+            .Select(entry => entry.Id).ToHashSet();
+        return allocations.Where(allocation => activePaymentIds.Contains(allocation.PaymentId))
+            .GroupBy(allocation => allocation.DebtId)
+            .ToDictionary(group => group.Key, group => group.Sum(allocation => allocation.Amount));
+    }
+
+    public static decimal Balance(Entry debt, Dictionary<int, decimal> allocatedAmounts)
+    {
+        return debt.Amount - allocatedAmounts.GetValueOrDefault(debt.Id);
     }
 
     public static Audit Log(

@@ -13,15 +13,15 @@ public class TransactionRepository : ITransactionRepository
 
     public async Task<List<Entry>> GetLedgerEntriesAsync(int businessId)
     {
-        var result = await _dbContext.Entries.AsNoTracking().Where(item => item.BusinessId == businessId).ToListAsync();
-        return result;
+        var result = await _dbContext.Entries.AsNoTracking().Where(item => item.BusinessId == businessId).Take(QueryLimits.LedgerEntries + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.LedgerEntries);
     }
 
     public async Task<List<EntryViewModel>> GetEntriesAsync(int businessId)
     {
         var result = await _dbContext.Entries
             .Where(item => item.BusinessId == businessId)
-            .OrderByDescending(item => item.Date).ThenByDescending(item => item.CreatedAt)
+            .OrderByDescending(item => item.Date).ThenByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
             .Select(item => new EntryViewModel
             {
                 Id = item.Id,
@@ -39,14 +39,47 @@ public class TransactionRepository : ITransactionRepository
                 VoidedAt = item.VoidedAt,
                 VoidReason = item.VoidReason
             })
-            .ToListAsync();
-        return result;
+            .Take(QueryLimits.LedgerEntries + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.LedgerEntries);
+    }
+
+    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(int businessId, int page, int pageSize)
+    {
+        var rows = await _dbContext.Entries.AsNoTracking()
+            .Where(item => item.BusinessId == businessId)
+            .OrderByDescending(item => item.Date).ThenByDescending(item => item.Id)
+            .Skip((page - 1) * pageSize)
+            .Select(item => new EntryViewModel
+            {
+                Id = item.Id,
+                BusinessId = item.BusinessId,
+                Kind = item.Kind,
+                CustomerId = item.CustomerId,
+                SaleId = item.SaleId,
+                Amount = item.Amount,
+                Date = item.Date,
+                DueDate = item.DueDate,
+                Method = item.Method,
+                Category = item.Category,
+                Notes = item.Notes,
+                CreatedAt = item.CreatedAt,
+                VoidedAt = item.VoidedAt,
+                VoidReason = item.VoidReason
+            })
+            .Take(pageSize + 1).ToListAsync();
+        return new PageViewModel<EntryViewModel>
+        {
+            Items = rows.Take(pageSize).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            HasMore = rows.Count > pageSize
+        };
     }
 
     public async Task<List<Allocation>> GetLedgerAllocationsAsync(int businessId)
     {
-        var result = await _dbContext.Allocations.AsNoTracking().Where(item => item.BusinessId == businessId).ToListAsync();
-        return result;
+        var result = await _dbContext.Allocations.AsNoTracking().Where(item => item.BusinessId == businessId).Take(QueryLimits.Allocations + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.Allocations);
     }
 
     public async Task<List<AllocationViewModel>> GetAllocationsAsync(int businessId)
@@ -61,8 +94,8 @@ public class TransactionRepository : ITransactionRepository
                 DebtId = item.DebtId,
                 Amount = item.Amount
             })
-            .ToListAsync();
-        return result;
+            .Take(QueryLimits.Allocations + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.Allocations);
     }
 
     public async Task<Entry?> FindForUpdateAsync(int businessId, int entryId)

@@ -60,6 +60,38 @@ From Front-End, use `npm run format:check`, `npm run lint` and `npm run build`.
 
 `node tests/integration.mjs` tests a running Development API. Set `TEST_ORIGIN` and `TEST_MAIL_DIR` for a separate test server/database. These checks create fictional accounts and transactions; do not target the real business database. The integration suite covers authentication, business isolation, payment allocations, duplicate submissions, voids and financial validation.
 
+## API protection and data limits
+
+Limits use one-minute fixed windows with no queued requests:
+
+| Budget | Default requests/minute |
+| --- | ---: |
+| All API requests per IP | 300 |
+| All API requests per signed-in account | 240 |
+| Writes per account (per IP before sign-in) | 60 |
+| Reports and CSV exports combined per account | 20 |
+| Authentication endpoints combined per IP | 15 |
+
+Configure these under `Security:RateLimits` or equivalent environment variables, for example `Security__RateLimits__Reports`. Rejections return HTTP 429, a JSON error and `Retry-After` seconds. The frontend preserves this value in `ApiError.retryAfterSeconds`; it does not automatically retry financial writes. Counters are in memory per application instance. Multiple instances need a shared or edge limiter; application limits do not replace ingress bandwidth/connection limits.
+
+Request bodies are limited to 64 KB, including chunked requests; oversized bodies return 413. Kestrel also limits headers to 16 KB and header arrival to 15 seconds. Configure equivalent limits at the reverse proxy/IIS and keep the ASP.NET runtime patched.
+
+Forwarded headers are ignored by default. Configure `Security:KnownProxies` with the actual immediate proxy IP addresses before using TLS termination. One proxy hop is accepted. Restrict ingress to that proxy, strip client-supplied forwarded headers there, set `AllowedHosts` to the deployment hostname, and serve the frontend/API from the same HTTPS origin.
+
+Reports and exports allow at most 366 inclusive days. CSV exports allow at most 10,000 records; larger selections return 422 and must be narrowed. Full ledger operations allow 50,000 entries, 100,000 allocations and 5,000 customers per business. These are safety ceilings, not silent truncation: oversized snapshots fail with 422 so incomplete data cannot produce false balances. Balance/report calculations reuse exact decimal allocation totals rather than repeatedly scanning the same records.
+
+`GET /api/transactions?page=1&pageSize=50` returns `{ items, page, pageSize, hasMore }`, scoped to the signed-in business. Page sizes are 1–100 and pages 1–10000; invalid values return 400. Ordering is transaction date descending, then ID descending. The frontend API helper is `getTransactionPage`. The existing screens still use the complete bounded state snapshot for balances and their current filters; moving the entire UI to server pagination requires server-side balance summaries first.
+
+`tests/security.mjs` targets a disposable Development server. Set `TEST_ORIGIN` and `TEST_MAIL_DIR`, and start that server with `Security__RateLimits__PerIp=50`, `PerAccount=100`, `Writes=10`, `Reports=2`, and `Authentication=3` under the same configuration prefix. It checks authentication/report/write/global limits, untrusted forwarded headers, JSON and chunked body limits, and unchanged fixture records after rejection. Do not use the live database.
+
+For a local MySQL backup-restore rehearsal and integration test, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/Verify-MySQL.ps1
+```
+
+Enter the administrator password locally. The script is restricted to local `negosyo_tracker`, restores a consistent dump into a generated `negosyo_verify_*` database, compares complete restored dumps, runs the integration suite through a temporary CRUD-only account, then removes that account/database and stops its test server. Live records are not changed. Backups, generated emails and logs remain private under the API `.runtime/verification` folder. Optional `-Port` and `-ApiPort` parameters select MySQL and test API ports. It requires Windows PowerShell, local MySQL 8.0 tools, Node and restored .NET dependencies.
+
 ## Database
 
 | Table | Purpose |
@@ -80,7 +112,7 @@ From Front-End, use `npm run format:check`, `npm run lint` and `npm run build`.
 
 Primary IDs and related foreign keys are integers. Identity uses `IdentityUser<int>` and `IdentityRole<int>`. Password hashes, security/concurrency stamps and submission keys/hashes remain strings. IDs do not provide access control; repositories scope queries to the signed-in owner's business. Auto-increment values can have gaps and are not legal invoice numbers.
 
-Financial writes use transactions, a business row lock and idempotency checks. Corrections use void/re-entry. Authentication uses Identity, confirmed email, lockout and session cookies; write requests require CSRF tokens. Authentication endpoints have request limits. Further deployment hardening is needed for general API limits and hosting protections.
+Financial writes use transactions, a business row lock and idempotency checks. Corrections use void/re-entry. Authentication uses Identity, confirmed email, lockout and session cookies; write requests require CSRF tokens. API requests have general IP/account limits and separate authentication, write and report/export budgets. Hosting protections still need deployment-specific configuration.
 
 The completed local ID conversions and table renaming are not part of daily startup. Historical upgrade scripts and old database snapshots have been archived outside this project. Restoring an older backup may require those migration tools. Current startup rejects incompatible schemas instead of silently converting them.
 

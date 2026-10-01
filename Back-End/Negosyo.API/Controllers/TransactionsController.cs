@@ -16,6 +16,12 @@ public class TransactionsController : ControllerBase
         _service = service;
     }
 
+    [HttpGet]
+    public async Task<ActionResult<PageViewModel<EntryViewModel>>> GetPage([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+    {
+        return Ok(await _service.GetPageAsync(page, pageSize, User));
+    }
+
     [HttpPost]
     public async Task<ActionResult<SubmissionViewModel>> Create(TransactionViewModel request)
     {

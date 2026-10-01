@@ -26,6 +26,7 @@ public class ReportService : IReportService
         var end = Ledger.Date(to);
         if (end < start)
             throw new RuleException("End date must follow start date.");
+        ValidateRange(start, end);
         return await GenerateAsync(owner.BusinessId, start, end);
     }
 
@@ -36,7 +37,14 @@ public class ReportService : IReportService
         var end = Ledger.Date(to);
         if (end < start)
             throw new RuleException("Invalid date range.");
+        ValidateRange(start, end);
         return await _export.GenerateAsync(owner.BusinessId, start, end);
+    }
+
+    private static void ValidateRange(DateOnly start, DateOnly end)
+    {
+        if (end.DayNumber - start.DayNumber + 1 > QueryLimits.ReportDays)
+            throw new RuleException("Choose a date range of 366 days or fewer.");
     }
 
     private async Task<ReportViewModel> GenerateAsync(
@@ -63,19 +71,20 @@ public class ReportService : IReportService
             .Where(entry => entry.Kind == "Payment").Sum(entry => entry.Amount);
         var expenses = activity
             .Where(entry => entry.Kind == "Expense").Sum(entry => entry.Amount);
-        var outstanding = debts.Sum(debt => Ledger.Balance(debt, entries, allocations, end));
+        var paidByDebt = Ledger.AllocatedAmounts(entries, allocations, end);
+        decimal Balance(Entry debt) => Ledger.Balance(debt, paidByDebt);
+        var outstanding = debts.Sum(Balance);
 
         var overdue = debts
             .Where(debt => debt.DueDate < end)
-            .Sum(debt => Ledger.Balance(debt, entries, allocations, end));
+            .Sum(Balance);
 
+        var activityByDay = activity.ToLookup(entry => entry.Date);
         var days = Enumerable.Range(0, end.DayNumber - start.DayNumber + 1)
             .Select(offset =>
             {
                 var date = start.AddDays(offset);
-                var dayEntries = activity
-                    .Where(entry => entry.Date == date)
-                    .ToList();
+                var dayEntries = activityByDay[date];
 
                 return new DailyReportViewModel
                 {

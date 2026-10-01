@@ -51,7 +51,8 @@ public class CustomerService : ICustomerService
         {
             var entries = await _transactions.GetLedgerEntriesAsync(owner.BusinessId);
             var allocations = await _transactions.GetLedgerAllocationsAsync(owner.BusinessId);
-            if (entries.Any(x => x.CustomerId == id && x.VoidedAt == null && (x.Kind == "Debt" || x.Kind == "Opening") && Ledger.Balance(x, entries, allocations) > 0))
+            var allocatedAmounts = Ledger.AllocatedAmounts(entries, allocations);
+            if (entries.Any(x => x.CustomerId == id && x.VoidedAt == null && (x.Kind == "Debt" || x.Kind == "Opening") && Ledger.Balance(x, allocatedAmounts) > 0))
                 throw new RuleException("Settle this customer's balance before archiving.");
         }
         Fill(customer, request);

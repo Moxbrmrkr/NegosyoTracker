@@ -12,7 +12,7 @@ axios.defaults.adapter = async (config) => {
 const { resetCsrf, ApiError } = await import('../Front-End/src/services/api/client.js');
 const { getBusinessState } = await import('../Front-End/src/services/api/businessApi.js');
 const { createCustomer, updateCustomer } = await import('../Front-End/src/services/api/customerApi.js');
-const { createTransaction } = await import('../Front-End/src/services/api/transactionApi.js');
+const { createTransaction, getTransactionPage } = await import('../Front-End/src/services/api/transactionApi.js');
 const { login, logout } = await import('../Front-End/src/services/api/authApi.js');
 const { getReport, getReportExportUrl } = await import('../Front-End/src/services/api/reportApi.js');
 
@@ -160,6 +160,22 @@ await check('report dates use query parameters and export URLs remain same-origi
   };
   assert.equal((await getReport('2026-10-01', '2026-10-02')).sales, 100);
   assert.equal(getReportExportUrl('2026-10-01', '2026-10-02'), '/api/export?from=2026-10-01&to=2026-10-02');
+});
+
+await check('transaction pages preserve metadata and rate errors preserve Retry-After', async () => {
+  transport = async (config) => {
+    assert.equal(config.url, '/transactions');
+    assert.deepEqual(config.params, { page: 2, pageSize: 25 });
+    return response(config, { items: [], page: 2, pageSize: 25, hasMore: false });
+  };
+  assert.equal((await getTransactionPage(2, 25)).hasMore, false);
+  transport = async (config) => {
+    throw new axios.AxiosError('Limited', 'ERR_BAD_RESPONSE', config, {}, {
+      data: { error: 'Wait before trying again.' }, status: 429,
+      headers: { 'retry-after': '30' }, config,
+    });
+  };
+  await assert.rejects(getBusinessState(), error => error.status === 429 && error.retryAfterSeconds === 30);
 });
 
 console.log(`Completed ${checks} frontend API unit checks. No API or database was contacted.`);

@@ -92,6 +92,11 @@ const customer = (
 ).id;
 check(Number.isSafeInteger(customer) && customer > 0, "customer creation returns a generated integer ID");
 const beforeInvalidSale = await c.call("/state");
+await c.call("/transactions?page=0&pageSize=50", undefined, "GET", null, 400);
+await c.call("/transactions?page=1&pageSize=101", undefined, "GET", null, 400);
+await c.call("/reports?from=2000-01-01&to=" + today, undefined, "GET", null, 400);
+await c.call("/export?from=2000-01-01&to=" + today, undefined, "GET", null, 400);
+check(true, "invalid pagination and oversized report/export ranges are rejected");
 const retryKey = randomUUID();
 await c.tx({ kind: "Sale", amount: 20, paidNow: 0, date: today, customerId: customer, dueDate: "1999-01-01", method: "Cash" }, retryKey, 400);
 const afterInvalidSale = await c.call("/state");
@@ -321,6 +326,13 @@ await c.tx({
 const csv = await fetch(origin + `/api/export?from=${today}&to=${today}`, {
   headers: { Cookie: [...c.cookies].map(([k, v]) => `${k}=${v}`).join("; ") },
 }).then((r) => r.text());
+const firstPage = await c.call("/transactions?page=1&pageSize=2");
+const secondPage = await c.call("/transactions?page=2&pageSize=2");
+const otherPage = await other.call("/transactions?page=1&pageSize=100");
+check(firstPage.items.length === 2 && firstPage.hasMore && firstPage.pageSize === 2 &&
+  secondPage.items.every(item => !firstPage.items.some(first => first.id === item.id)) &&
+  otherPage.items.every(item => item.businessId !== initial.business.id),
+  "transaction pagination is bounded, stable, and business-scoped");
 check(csv.includes("'=HYPERLINK"), "CSV export neutralizes formula injection");
 const noAuth = await fetch(origin + "/api/state");
 check(noAuth.status === 401, "unauthenticated business requests rejected");

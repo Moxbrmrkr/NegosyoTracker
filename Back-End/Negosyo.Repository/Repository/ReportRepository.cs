@@ -19,7 +19,7 @@ public class ReportRepository : IReportRepository
             join customer in _dbContext.Customers.Where(item => item.BusinessId == businessId)
                 on entry.CustomerId equals customer.Id into customers
             from customer in customers.DefaultIfEmpty()
-            orderby entry.Date
+            orderby entry.Date, entry.Id
             select new TransactionExportViewModel
             {
                 Id = entry.Id,
@@ -32,7 +32,7 @@ public class ReportRepository : IReportRepository
                 Notes = entry.Notes,
                 VoidedAt = entry.VoidedAt,
                 VoidReason = entry.VoidReason
-            }).ToListAsync();
-        return result;
+            }).Take(QueryLimits.ExportRows + 1).ToListAsync();
+        return QueryLimits.RequireComplete(result, QueryLimits.ExportRows);
     }
 }
