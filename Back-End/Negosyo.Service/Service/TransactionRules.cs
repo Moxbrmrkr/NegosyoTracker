@@ -4,13 +4,11 @@ namespace Negosyo.Service.Service;
 
 internal static class TransactionRules
 {
-    public static async Task RecordAsync(ITransactionRepository repository, ICustomerRepository customers, IBusinessRepository businesses, IAuditRepository audits, IUnitOfWork unitOfWork, int businessId, int ownerId, TransactionViewModel request)
+    public static async Task RecordAsync(ITransactionRepository repository, IBalanceRepository balances, ICustomerRepository customers, IBusinessRepository businesses, IAuditRepository audits, IUnitOfWork unitOfWork, int businessId, int ownerId, TransactionViewModel request)
     {
         Money(request.Amount);
         var date = Date(request.Date);
         var notes = Text(request.Notes);
-        var entries = await repository.GetLedgerEntriesAsync(businessId);
-        var allocations = await repository.GetLedgerAllocationsAsync(businessId);
         Customer? customer = null;
         if (request.CustomerId.HasValue)
             customer = await customers.FindActiveAsync(businessId, request.CustomerId.Value) ?? throw new RuleException("Customer is unavailable.");
@@ -77,23 +75,15 @@ internal static class TransactionRules
             case "Payment":
                 if (customer == null)
                     throw new RuleException("Choose a customer.");
-                var debts = entries
-                    .Where(x => x.CustomerId == customer.Id && x.VoidedAt == null && (x.Kind == "Debt" || x.Kind == "Opening") && x.Date <= date && (request.DebtId == null || x.Id == request.DebtId))
-                    .OrderBy(x => x.DueDate)
-                    .ThenBy(x => x.CreatedAt)
-                    .ToList();
-                var allocatedAmounts = AllocatedAmounts(entries, allocations);
-                var eligible = debts
-                    .Where(x => Balance(x, allocatedAmounts) > 0)
-                    .ToList();
-                if (request.Amount > eligible.Sum(x => Balance(x, allocatedAmounts)))
+                var eligible = await balances.GetPayableDebtsAsync(businessId, customer.Id, date, request.DebtId);
+                if (request.Amount > eligible.Sum(debt => debt.Outstanding))
                     throw new RuleException("Payment exceeds the outstanding balance available on this date.");
                 var receipt = await AddAsync("Payment", request.Amount);
                 receipt.Method = Method(request.Method);
                 var remaining = request.Amount;
                 foreach (var debt in eligible)
                 {
-                    var part = Math.Min(remaining, Balance(debt, allocatedAmounts));
+                    var part = Math.Min(remaining, debt.Outstanding);
                     if (part <= 0)
                         continue;
                     repository.AddAllocation(new Allocation

@@ -40,6 +40,7 @@ public static class ServiceConfiguration
                     Error = "Provide valid values for the required fields."
                 }));
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+        builder.Services.AddScoped<IBalanceRepository, BalanceRepository>();
         builder.Services.AddScoped<IBusinessRepository, BusinessRepository>();
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();

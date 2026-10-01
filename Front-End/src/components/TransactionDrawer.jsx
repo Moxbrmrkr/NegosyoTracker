@@ -7,13 +7,18 @@ import {
   createTransaction,
   voidTransaction,
   updateTransactionNotes,
+  getTransactionDetails,
 } from '../services/api/transactionApi.js';
 
+import { getCustomerDebtPage } from '../services/api/customerApi.js';
+import { Pagination } from './Pagination.jsx';
+import { PageStatus } from './PageStatus.jsx';
+import { usePagedData, emptyPage } from '../hooks/usePagedData.js';
 import { CustomerFields } from './forms/CustomerFields.jsx';
 import { TransactionFields } from './forms/TransactionFields.jsx';
 import { TransactionDetails } from './forms/TransactionDetails.jsx';
 
-export function Drawer({ drawer, state, balance, onClose, onSaved }) {
+export function Drawer({ drawer, state, onClose, onSaved }) {
   const kind = drawer.kind;
   const existing = drawer.customer;
   const [type, setType] = useState(kind === 'Utang' ? 'Sale' : kind);
@@ -70,23 +75,58 @@ export function Drawer({ drawer, state, balance, onClose, onSaved }) {
       priorFocus.current?.focus();
     };
   }, [busy]);
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const customers = state.customers.filter((c) => !c.archived);
-  const debts = state.entries.filter(
-    (d) =>
-      !d.voidedAt &&
-      ['Debt', 'Opening'].includes(d.kind) &&
-      d.customerId === form.customerId &&
-      balance(d) > 0,
+  const [details, setDetails] = useState(null);
+  const [detailsBusy, setDetailsBusy] = useState(kind === 'Details');
+  const [detailsError, setDetailsError] = useState('');
+  const [detailsRevision, setDetailsRevision] = useState(0);
+  useEffect(() => {
+    if (kind !== 'Details') return;
+    let current = true;
+    setDetailsBusy(true);
+    setDetailsError('');
+    getTransactionDetails(drawer.entry.id)
+      .then((entry) => {
+        if (current) {
+          setDetails(entry);
+          setForm((value) => ({ ...value, notes: entry.notes }));
+        }
+      })
+      .catch((failure) => {
+        if (current) setDetailsError(failure.message);
+      })
+      .finally(() => {
+        if (current) setDetailsBusy(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [kind, drawer.entry?.id, detailsRevision]);
+  const debtPage = usePagedData(
+    (number) =>
+      kind === 'Payment' && form.customerId
+        ? getCustomerDebtPage(form.customerId, number, 10, {
+            status: 'Unpaid',
+            date: form.date,
+            debtId: form.debtId || undefined,
+          })
+        : Promise.resolve({ ...emptyPage, pageSize: 10 }),
+    [kind, form.customerId, form.date, form.debtId],
   );
+  const set = (key, value) => {
+    setForm((current) => ({ ...current, [key]: value, ...(key === 'date' ? { debtId: '' } : {}) }));
+    if (['date', 'debtId'].includes(key)) debtPage.setP(0);
+  };
+  const customers = state.customers.filter((customer) => !customer.archived);
+  const debts = debtPage.data.items;
+  const balance = (debt) => debt.outstanding;
   const pending = Number(form.amount || 0) - Number(form.paidNow || 0);
-  const entry = drawer.entry;
-  const salePayment =
-    entry?.kind === 'Sale'
-      ? state.entries
-          .filter((e) => e.saleId === entry.id && e.kind === 'Payment' && !e.voidedAt)
-          .reduce((s, e) => s + e.amount, 0)
-      : 0;
+  const entry = details || drawer.entry;
+  const salePayment = details?.salePaid || 0;
+  const paymentUnavailable =
+    kind === 'Payment' &&
+    (debtPage.busy ||
+      !!debtPage.error ||
+      (form.debtId && !debts.some((debt) => debt.id === form.debtId)));
   const saveNotes = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -184,18 +224,26 @@ export function Drawer({ drawer, state, balance, onClose, onSaved }) {
             </div>
           )}
           {kind === 'Details' ? (
-            <TransactionDetails
-              entry={entry}
-              state={state}
-              salePayment={salePayment}
-              form={form}
-              set={set}
-              busy={busy}
-              voidMode={voidMode}
-              setVoidMode={setVoidMode}
-              submit={submit}
-              onSaveNotes={saveNotes}
-            />
+            detailsBusy || detailsError ? (
+              <PageStatus
+                busy={detailsBusy}
+                error={detailsError}
+                retry={() => setDetailsRevision((value) => value + 1)}
+              />
+            ) : (
+              <TransactionDetails
+                entry={entry}
+                state={state}
+                salePayment={salePayment}
+                form={form}
+                set={set}
+                busy={busy}
+                voidMode={voidMode}
+                setVoidMode={setVoidMode}
+                submit={submit}
+                onSaveNotes={saveNotes}
+              />
+            )
           ) : (
             <form onSubmit={submit}>
               {kind === 'Customer' ? (
@@ -207,16 +255,40 @@ export function Drawer({ drawer, state, balance, onClose, onSaved }) {
                   setType={setType}
                   form={form}
                   set={set}
-                  setForm={setForm}
+                  setForm={(next) => {
+                    setForm(next);
+                    debtPage.setP(0);
+                  }}
                   state={state}
                   customers={customers}
                   debts={debts}
                   balance={balance}
                   pending={pending}
+                  availableOutstanding={debtPage.data.activeTotal}
+                  balanceBusy={debtPage.busy}
+                  balanceError={debtPage.error}
+                  selectedBalanceUnavailable={
+                    !!form.debtId && !debts.some((debt) => debt.id === form.debtId)
+                  }
                 />
               )}
+              {kind === 'Payment' && (
+                <>
+                  <PageStatus busy={debtPage.busy} error={debtPage.error} retry={debtPage.retry} />
+                  <Pagination
+                    p={debtPage.p}
+                    setP={debtPage.setP}
+                    count={debtPage.data.totalCount}
+                    busy={debtPage.busy || !!debtPage.error}
+                  />
+                </>
+              )}
               <div className="drawer-form-actions">
-                <Button kind="primary full" icon={busy ? LoaderCircle : Check} disabled={busy}>
+                <Button
+                  kind="primary full"
+                  icon={busy ? LoaderCircle : Check}
+                  disabled={busy || paymentUnavailable}
+                >
                   {busy
                     ? 'Saving…'
                     : kind === 'Customer'

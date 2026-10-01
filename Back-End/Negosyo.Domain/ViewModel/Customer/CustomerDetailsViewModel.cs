@@ -9,4 +9,6 @@ public class CustomerDetailsViewModel
     public string Email { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
     public bool Archived { get; set; }
+    public decimal Outstanding { get; set; }
+    public decimal Overdue { get; set; }
 }

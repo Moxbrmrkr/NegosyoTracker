@@ -5,18 +5,21 @@ namespace Negosyo.Service.Service;
 
 public class ReportService : IReportService
 {
-    private readonly ITransactionRepository _repository;
+    private readonly IBalanceRepository _repository;
     private readonly UserManager<Owner> _users;
     private readonly ICsvExportService _export;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ReportService(
-        ITransactionRepository repository,
+        IBalanceRepository repository,
         UserManager<Owner> users,
-        ICsvExportService export)
+        ICsvExportService export,
+        IUnitOfWork unitOfWork)
     {
         _repository = repository;
         _users = users;
         _export = export;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<ReportViewModel> GetAsync(string from, string to, ClaimsPrincipal principal)
@@ -27,6 +30,7 @@ public class ReportService : IReportService
         if (end < start)
             throw new RuleException("End date must follow start date.");
         ValidateRange(start, end);
+        using var snapshot = await _unitOfWork.BeginReadTransactionAsync();
         return await GenerateAsync(owner.BusinessId, start, end);
     }
 
@@ -52,50 +56,19 @@ public class ReportService : IReportService
         DateOnly start,
         DateOnly end)
     {
-        var entries = await _repository.GetLedgerEntriesAsync(businessId);
-
-        var allocations = await _repository.GetLedgerAllocationsAsync(businessId);
-
-        var activity = entries
-            .Where(entry => entry.VoidedAt == null && entry.Date >= start && entry.Date <= end)
-            .ToList();
-
-        var debts = entries
-            .Where(entry => entry.VoidedAt == null && entry.Date <= end)
-            .Where(entry => entry.Kind == "Debt" || entry.Kind == "Opening")
-            .ToList();
-
-        var sales = activity
-            .Where(entry => entry.Kind == "Sale").Sum(entry => entry.Amount);
-        var received = activity
-            .Where(entry => entry.Kind == "Payment").Sum(entry => entry.Amount);
-        var expenses = activity
-            .Where(entry => entry.Kind == "Expense").Sum(entry => entry.Amount);
-        var paidByDebt = Ledger.AllocatedAmounts(entries, allocations, end);
-        decimal Balance(Entry debt) => Ledger.Balance(debt, paidByDebt);
-        var outstanding = debts.Sum(Balance);
-
-        var overdue = debts
-            .Where(debt => debt.DueDate < end)
-            .Sum(Balance);
-
-        var activityByDay = activity.ToLookup(entry => entry.Date);
+        var activity = await _repository.GetDailyTotalsAsync(businessId, start, end);
+        var balances = await _repository.GetCustomerBalancesAsync(businessId, end);
+        var byDay = activity.ToDictionary(item => item.Date);
+        var sales = activity.Sum(item => item.Sales);
+        var received = activity.Sum(item => item.Received);
+        var expenses = activity.Sum(item => item.Expenses);
+        var outstanding = balances.Sum(item => item.Outstanding);
+        var overdue = balances.Sum(item => item.Overdue);
         var days = Enumerable.Range(0, end.DayNumber - start.DayNumber + 1)
             .Select(offset =>
             {
                 var date = start.AddDays(offset);
-                var dayEntries = activityByDay[date];
-
-                return new DailyReportViewModel
-                {
-                    Date = date,
-                    Sales = dayEntries
-                        .Where(entry => entry.Kind == "Sale").Sum(entry => entry.Amount),
-                    Received = dayEntries
-                        .Where(entry => entry.Kind == "Payment").Sum(entry => entry.Amount),
-                    Expenses = dayEntries
-                        .Where(entry => entry.Kind == "Expense").Sum(entry => entry.Amount)
-                };
+                return byDay.GetValueOrDefault(date) ?? new DailyReportViewModel { Date = date };
             });
 
         return new ReportViewModel

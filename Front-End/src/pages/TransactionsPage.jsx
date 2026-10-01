@@ -2,66 +2,85 @@ import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Pagination } from '../components/Pagination.jsx';
 import { TransactionList } from '../components/TransactionList.jsx';
+import { PageStatus } from '../components/PageStatus.jsx';
+import { usePagedData, useDebouncedValue } from '../hooks/usePagedData.js';
+import { getTransactionPage } from '../services/api/transactionApi.js';
 import { money } from '../lib/formatters.js';
 
-export function TransactionsPage({ entries, customer, open, type }) {
+export function TransactionsPage({
+  customer,
+  open,
+  type,
+  refreshKey,
+  customerId,
+  embedded = false,
+}) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('Active');
-  const [p, setP] = useState(0);
+  const [filter, setFilter] = useState(type === 'History' ? 'All' : 'Active');
   const [date, setDate] = useState('');
-  const rows = entries.filter(
-    (e) =>
-      (filter === 'All' || (filter === 'Voided' ? !!e.voidedAt : !e.voidedAt)) &&
-      (!date || e.date === date) &&
-      `${customer(e.customerId)?.name || ''} ${e.notes} ${e.category} ${e.amount}`
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+  const keyword = useDebouncedValue(query);
+  const kind = type === 'Sales' ? 'Sale' : type === 'Expenses' ? 'Expense' : undefined;
+  const page = usePagedData(
+    (number) =>
+      getTransactionPage(number, 10, {
+        kind,
+        status: filter,
+        keyword,
+        date: date || undefined,
+        customerId,
+        excludeDebt: type === 'History',
+      }),
+    [kind, filter, keyword, date, customerId, type, refreshKey],
   );
-  return (
-    <section className="panel">
+  const change = (setter, value) => {
+    setter(value);
+    page.setP(0);
+  };
+  const content = (
+    <>
       <div className="list-toolbar">
         <div className="search-box">
           <Search size={18} />
           <input
             aria-label={'Search ' + type.toLowerCase()}
-            placeholder={'Search ' + type.toLowerCase() + '…'}
+            placeholder="Search customer, notes, category or exact amount…"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setP(0);
-            }}
+            onChange={(event) => change(setQuery, event.target.value)}
           />
         </div>
         <input
           aria-label="Filter by date"
           type="date"
           value={date}
-          onChange={(e) => {
-            setDate(e.target.value);
-            setP(0);
-          }}
+          onChange={(event) => change(setDate, event.target.value)}
         />
         <select
           aria-label="Record status"
           value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            setP(0);
-          }}
+          onChange={(event) => change(setFilter, event.target.value)}
         >
-          {['Active', 'Voided', 'All'].map((s) => (
-            <option key={s}>{s}</option>
+          {['Active', 'Voided', 'All'].map((status) => (
+            <option key={status}>{status}</option>
           ))}
         </select>
       </div>
-      <div className="list-summary">
-        <span>{rows.length} records</span>
-        <strong>
-          {money(rows.filter((e) => !e.voidedAt).reduce((s, e) => s + e.amount, 0))} active total
-        </strong>
-      </div>
-      <TransactionList entries={rows.slice(p * 10, p * 10 + 10)} customer={customer} open={open} />
-      <Pagination p={p} setP={setP} count={rows.length} />
-    </section>
+      <PageStatus busy={page.busy} error={page.error} retry={page.retry} />
+      {!page.busy && !page.error && (
+        <>
+          <div className="list-summary">
+            <span>{page.data.totalCount} records</span>
+            <strong>{money(page.data.activeTotal)} active total</strong>
+          </div>
+          <TransactionList entries={page.data.items} customer={customer} open={open} />
+        </>
+      )}
+      <Pagination
+        p={page.p}
+        setP={page.setP}
+        count={page.data.totalCount}
+        busy={page.busy || !!page.error}
+      />
+    </>
   );
+  return embedded ? content : <section className="panel">{content}</section>;
 }

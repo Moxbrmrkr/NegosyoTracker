@@ -48,9 +48,7 @@ export function Sidebar({
             <Icon icon={I} />
             {name}
             {name === 'Customers' && outstanding > 0 && (
-              <span className="nav-count">
-                {state.customers.filter((c) => customerBalance(c.id) > 0).length}
-              </span>
+              <span className="nav-count">{state.summary.unpaidCustomers}</span>
             )}
           </button>
         ))}

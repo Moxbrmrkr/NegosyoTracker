@@ -78,9 +78,26 @@ Request bodies are limited to 64 KB, including chunked requests; oversized bodie
 
 Forwarded headers are ignored by default. Configure `Security:KnownProxies` with the actual immediate proxy IP addresses before using TLS termination. One proxy hop is accepted. Restrict ingress to that proxy, strip client-supplied forwarded headers there, set `AllowedHosts` to the deployment hostname, and serve the frontend/API from the same HTTPS origin.
 
-Reports and exports allow at most 366 inclusive days. CSV exports allow at most 10,000 records; larger selections return 422 and must be narrowed. Full ledger operations allow 50,000 entries, 100,000 allocations and 5,000 customers per business. These are safety ceilings, not silent truncation: oversized snapshots fail with 422 so incomplete data cannot produce false balances. Balance/report calculations reuse exact decimal allocation totals rather than repeatedly scanning the same records.
+Reports and exports allow at most 366 inclusive days. CSV exports allow at most 10,000 records; larger selections return 422 and must be narrowed. Customer metadata used by form selectors is limited to 5,000 customers per business. A collection can allocate to at most 10,000 unpaid debts in one transaction. Oversized requests fail explicitly instead of truncating financial data.
 
-`GET /api/transactions?page=1&pageSize=50` returns `{ items, page, pageSize, hasMore }`, scoped to the signed-in business. Page sizes are 1–100 and pages 1–10000; invalid values return 400. Ordering is transaction date descending, then ID descending. The frontend API helper is `getTransactionPage`. The existing screens still use the complete bounded state snapshot for balances and their current filters; moving the entire UI to server pagination requires server-side balance summaries first.
+## Server summaries and paginated screens
+
+The React app loads `GET /api/overview` for business settings, customer metadata and balance summaries, today's totals and six recent transactions. It does not download the entire ledger to calculate balances. Reports and debt balances are aggregated in SQL, including active payment allocations; historical reports only include records dated on or before their cutoff. Monetary aggregation uses integer cents and converts to decimal amounts at the API boundary.
+
+Sales, expenses, customer history, customer lists, debts and activity history load server pages. Search, date and status filters are applied before counting and paging. Financial totals cover all matching active records, regardless of the visible page. Transaction details load individually; the payment form loads unpaid debts and a complete available balance separately.
+
+| Endpoint | Response / filters |
+| --- | --- |
+| `GET /api/transactions` | Page; `kind`, `status`, `keyword`, `date`, `customerId`, `excludeDebt` |
+| `GET /api/transactions/{id}` | One transaction, including amount paid at sale |
+| `GET /api/customers` | Page; `status`, `keyword`; customer balance summaries |
+| `GET /api/customers/{id}/debts` | Page; `status`, `date`, `debtId`; complete matching outstanding total |
+| `GET /api/audits` | Activity page |
+| `GET /api/reports` | Daily totals and balances for `from` / `to` |
+
+Pages return `{ items, page, pageSize, hasMore, totalCount, activeTotal }`. `activeTotal` is meaningful for transaction/debt pages. All page endpoints accept `page` and `pageSize`; sizes are 1–100 and pages 1–10000. Invalid bounds or filters return 400. Reads remain scoped to the signed-in business. Transaction ordering is date descending, then ID descending; other pages also use a stable ID tie-breaker. Counts, rows and totals are read in a consistent database transaction. Loading and retry states prevent old pages from being shown as current results.
+
+The bounded `GET /api/state` endpoint remains for compatibility and test comparison. React does not use it. It retains its safety ceilings of 50,000 entries and 100,000 allocations; larger snapshots return 422. SQL summaries, reports and normal financial writes no longer depend on this full snapshot. This change requires no database schema migration.
 
 `tests/security.mjs` targets a disposable Development server. Set `TEST_ORIGIN` and `TEST_MAIL_DIR`, and start that server with `Security__RateLimits__PerIp=50`, `PerAccount=100`, `Writes=10`, `Reports=2`, and `Authentication=3` under the same configuration prefix. It checks authentication/report/write/global limits, untrusted forwarded headers, JSON and chunked body limits, and unchanged fixture records after rejection. Do not use the live database.
 

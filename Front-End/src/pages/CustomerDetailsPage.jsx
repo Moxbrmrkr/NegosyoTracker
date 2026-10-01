@@ -1,13 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Settings, Plus, ArrowDownLeft } from 'lucide-react';
 import { Button, Empty, Badge } from '../components/ui.jsx';
 import { Pagination } from '../components/Pagination.jsx';
-import { TransactionList } from '../components/TransactionList.jsx';
+import { TransactionsPage } from './TransactionsPage.jsx';
+import { PageStatus } from '../components/PageStatus.jsx';
+import { usePagedData } from '../hooks/usePagedData.js';
+import { getCustomerDebtPage } from '../services/api/customerApi.js';
 import { money, shortDate } from '../lib/formatters.js';
 
-export function CustomerDetail({ customer, state, debts, balance, open, back }) {
-  const mine = debts.filter((d) => d.customerId === customer.id);
-  const total = mine.reduce((s, d) => s + balance(d), 0);
+export function CustomerDetail({ customer, state, open, back }) {
+  const page = usePagedData(
+    (number) => getCustomerDebtPage(customer.id, number, 10),
+    [customer.id, state],
+  );
+  const mine = page.data.items;
+  const total = customer.outstanding;
+  const balance = (debt) => debt.outstanding;
   return (
     <>
       <button className="text-link back" onClick={back}>
@@ -49,68 +57,66 @@ export function CustomerDetail({ customer, state, debts, balance, open, back }) 
               Record payment
             </Button>
           </div>
-          {mine.length ? (
-            <div className="debt-list">
-              {mine.map((d) => (
-                <div key={d.id}>
-                  <div>
-                    <strong>{d.kind === 'Opening' ? 'Existing balance' : 'Credit sale'}</strong>
-                    <span>Due {shortDate(d.dueDate)}</span>
-                  </div>
-                  <Badge
-                    tone={balance(d) === 0 ? 'green' : d.dueDate < state.today ? 'red' : 'amber'}
-                  >
-                    {balance(d) === 0 ? 'Paid' : d.dueDate < state.today ? 'Overdue' : 'Upcoming'}
-                  </Badge>
-                  <strong>{money(balance(d))}</strong>
-                  {balance(d) > 0 && !customer.archived && (
-                    <button
-                      className="text-link"
-                      onClick={() =>
-                        open('Payment', {
-                          customerId: customer.id,
-                          debtId: d.id,
-                        })
-                      }
+          <PageStatus busy={page.busy} error={page.error} retry={page.retry} />
+          {!page.busy &&
+            !page.error &&
+            (mine.length ? (
+              <div className="debt-list">
+                {mine.map((d) => (
+                  <div key={d.id}>
+                    <div>
+                      <strong>{d.kind === 'Opening' ? 'Existing balance' : 'Credit sale'}</strong>
+                      <span>Due {shortDate(d.dueDate)}</span>
+                    </div>
+                    <Badge
+                      tone={balance(d) === 0 ? 'green' : d.dueDate < state.today ? 'red' : 'amber'}
                     >
-                      Pay
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <Empty
-              title="No utang recorded"
-              text="Credit sales and existing balances will appear here."
-            />
-          )}
+                      {balance(d) === 0 ? 'Paid' : d.dueDate < state.today ? 'Overdue' : 'Upcoming'}
+                    </Badge>
+                    <strong>{money(balance(d))}</strong>
+                    {balance(d) > 0 && !customer.archived && (
+                      <button
+                        className="text-link"
+                        onClick={() =>
+                          open('Payment', {
+                            customerId: customer.id,
+                            debtId: d.id,
+                          })
+                        }
+                      >
+                        Pay
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Empty
+                title="No utang recorded"
+                text="Credit sales and existing balances will appear here."
+              />
+            ))}
+          <Pagination
+            p={page.p}
+            setP={page.setP}
+            count={page.data.totalCount}
+            busy={page.busy || !!page.error}
+          />
         </section>
       </div>
       <section className="panel">
         <div className="panel-heading">
           <h2>Transaction history</h2>
         </div>
-        <CustomerHistory
-          entries={state.entries.filter((e) => e.customerId === customer.id && e.kind !== 'Debt')}
+        <TransactionsPage
+          type="History"
+          embedded
+          customerId={customer.id}
+          refreshKey={state}
           customer={() => customer}
           open={open}
         />
       </section>
-    </>
-  );
-}
-
-export function CustomerHistory({ entries, customer, open }) {
-  const [p, setP] = useState(0);
-  return (
-    <>
-      <TransactionList
-        entries={entries.slice(p * 10, p * 10 + 10)}
-        customer={customer}
-        open={open}
-      />
-      <Pagination p={p} setP={setP} count={entries.length} />
     </>
   );
 }

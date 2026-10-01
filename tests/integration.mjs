@@ -404,6 +404,98 @@ await c.call("/customers", {
   email: "",
   notes: "Sample customer",
 });
+// Compare SQL summaries with an independently calculated complete fixture ledger.
+async function verifyOverview(client) {
+  const snapshot = await client.call('/state');
+  const overview = await client.call('/overview');
+  const active = snapshot.entries.filter(entry => !entry.voidedAt);
+  const cents = value => Math.round(value * 100);
+  const activeIds = new Set(active.map(entry => entry.id));
+  const balance = debt => cents(debt.amount) - snapshot.allocations
+    .filter(item => item.debtId === debt.id && activeIds.has(item.paymentId))
+    .reduce((sum, item) => sum + cents(item.amount), 0);
+  const debts = active.filter(entry => ['Debt', 'Opening'].includes(entry.kind));
+  assert.equal(cents(overview.summary.outstanding), debts.reduce((sum, debt) => sum + balance(debt), 0));
+  assert.equal(cents(overview.summary.overdue), debts.filter(debt => debt.dueDate < today)
+    .reduce((sum, debt) => sum + balance(debt), 0));
+  for (const [kind, field] of [['Sale', 'sales'], ['Payment', 'received'], ['Expense', 'expenses']])
+    assert.equal(cents(overview.summary[field]), active.filter(entry => entry.kind === kind && entry.date === today)
+      .reduce((sum, entry) => sum + cents(entry.amount), 0));
+  for (const customer of overview.customers)
+    assert.equal(cents(customer.outstanding), debts.filter(debt => debt.customerId === customer.id)
+      .reduce((sum, debt) => sum + balance(debt), 0));
+  assert.ok(!('entries' in overview) && !('allocations' in overview) && !('audits' in overview));
+  assert.ok(overview.recentEntries.length <= 6);
+  return overview;
+}
+await verifyOverview(c);
+check(true, 'compact SQL overview matches the full ledger after payments, voids and corrections');
+const historical = await c.call(`/reports?from=${prior}&to=${prior}`);
+const historySnapshot = await c.call('/state');
+const historicalActive = historySnapshot.entries.filter(entry => !entry.voidedAt && entry.date <= prior);
+const historicalIds = new Set(historicalActive.map(entry => entry.id));
+const historicalDebts = historicalActive.filter(entry => ['Debt', 'Opening'].includes(entry.kind));
+const historicalOutstanding = historicalDebts.reduce((sum, debt) => sum + Math.round(debt.amount * 100) -
+  historySnapshot.allocations.filter(item => item.debtId === debt.id && historicalIds.has(item.paymentId))
+    .reduce((paid, item) => paid + Math.round(item.amount * 100), 0), 0);
+check(Math.round(historical.outstanding * 100) === historicalOutstanding,
+  'historical SQL report excludes later payments and later debts');
+for (let index = 0; index < 12; index++) await c.tx({ kind: 'Sale', amount: 0.1, paidNow: 0.1,
+  date: today, method: 'Cash', notes: 'Paging fixture exact cents' });
+const filteredFirst = await c.call('/transactions?page=1&pageSize=10&kind=Sale&status=Active&keyword=Paging%20fixture');
+const filteredLast = await c.call('/transactions?page=2&pageSize=10&kind=Sale&status=Active&keyword=Paging%20fixture');
+check(filteredFirst.totalCount === 12 && filteredFirst.items.length === 10 && filteredLast.items.length === 2 &&
+  filteredFirst.activeTotal === 1.2 && filteredLast.activeTotal === 1.2,
+  'filtered transaction totals and counts cover every page with exact cents');
+check(filteredLast.items.every(entry => !filteredFirst.items.some(first => first.id === entry.id)),
+  'filtered transaction pages do not repeat records');
+const beforeCorrection = filteredFirst.items[0];
+await c.call(`/transactions/${beforeCorrection.id}/void`, { reason: 'Pagination correction test' });
+const afterCorrection = await c.call('/transactions?kind=Sale&status=Active&keyword=Paging%20fixture');
+check(afterCorrection.totalCount === 11 && afterCorrection.activeTotal === 1.1,
+  'voiding updates the complete filtered total and record count');
+const details = await c.call(`/transactions/${filteredFirst.items[1].id}`);
+check(details.salePaid === 0.1, 'transaction details retrieve linked sale payments without a ledger download');
+await other.call(`/transactions/${filteredFirst.items[1].id}`, undefined, 'GET', null, 401);
+await recovery.call('/auth/login', { email: two.email, password: 'Changed-Only!2026' });
+recovery.csrf = '';
+await recovery.call(`/transactions/${filteredFirst.items[1].id}`, undefined, 'GET', null, 404);
+await recovery.call(`/customers/${pedro}/debts`, undefined, 'GET', null, 404);
+check(true, 'transaction details and customer balances reject cross-business IDs');
+const debtCustomer = (await recovery.call('/customers', { name: 'Cent balance fixture', phone: '', email: '', notes: '' })).id;
+for (let index = 0; index < 11; index++) await recovery.tx({ kind: 'Opening', amount: 0.01,
+  customerId: debtCustomer, date: prior, dueDate: prior, notes: 'Paged debt fixture' });
+const debtFirst = await recovery.call(`/customers/${debtCustomer}/debts?page=1&pageSize=10&status=Unpaid`);
+const debtLast = await recovery.call(`/customers/${debtCustomer}/debts?page=2&pageSize=10&status=Unpaid`);
+check(debtFirst.totalCount === 11 && debtFirst.items.length === 10 && debtLast.items.length === 1 &&
+  debtFirst.activeTotal === 0.11 && debtLast.activeTotal === 0.11,
+  'available payment balance includes debts beyond the current page');
+const selectedDebt = debtLast.items[0];
+const selectedBalance = await recovery.call(`/customers/${debtCustomer}/debts?status=Unpaid&debtId=${selectedDebt.id}`);
+check(selectedBalance.activeTotal === 0.01 && selectedBalance.totalCount === 1,
+  'selected-debt payment balance is scoped to that debt');
+await recovery.tx({ kind: 'Payment', amount: 0.11, customerId: debtCustomer, date: today, method: 'Cash' });
+const settled = await recovery.call(`/customers/${debtCustomer}/debts?status=Unpaid`);
+check(settled.totalCount === 0 && settled.activeTotal === 0,
+  'collection across multiple debt pages settles the complete balance');
+const unpaidCustomers = await c.call('/customers?status=Unpaid&pageSize=1');
+check(unpaidCustomers.items.length <= 1 && unpaidCustomers.items.every(customer => customer.outstanding > 0),
+  'customer status filtering and balances are calculated on the server');
+const customerHistory = await c.call(`/transactions?customerId=${pedro}&excludeDebt=true&pageSize=1`);
+check(customerHistory.items.length <= 1 && customerHistory.items.every(entry => entry.customerId === pedro && entry.kind !== 'Debt'),
+  'customer transaction history is paginated and business-scoped');
+const auditFirst = await c.call('/audits?page=1&pageSize=10');
+const auditNext = await c.call('/audits?page=2&pageSize=10');
+check(auditFirst.totalCount > 10 && auditFirst.items.length === 10 &&
+  auditNext.items.every(item => !auditFirst.items.some(first => first.id === item.id)),
+  'activity history has stable server pages and complete record counts');
+for (const path of ['/transactions?status=Invalid', '/transactions?kind=Invalid', '/customers?pageSize=101',
+  `/customers/${pedro}/debts?page=0`, '/audits?page=0'])
+  await c.call(path, undefined, 'GET', null, 400);
+check(true, 'all new page endpoints validate page bounds and filters');
+await verifyOverview(c);
+check(true, 'overview remains accurate after paginated search fixtures and corrections');
+
 if (process.env.PREVIEW_LOGIN_FILE)
   await writeFile(
     process.env.PREVIEW_LOGIN_FILE,

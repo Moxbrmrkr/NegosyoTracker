@@ -16,6 +16,18 @@ public class BusinessController : ControllerBase
         _service = service;
     }
 
+    [HttpGet("overview")]
+    public async Task<ActionResult<BusinessOverviewViewModel>> Overview()
+    {
+        return Ok(await _service.GetOverviewAsync(User));
+    }
+
+    [HttpGet("audits")]
+    public async Task<ActionResult<PageViewModel<AuditViewModel>>> Audits(int page = 1, int pageSize = 10)
+    {
+        return Ok(await _service.GetAuditPageAsync(page, pageSize, User));
+    }
+
     [HttpGet("state")]
     public async Task<ActionResult<BusinessStateViewModel>> State()
     {

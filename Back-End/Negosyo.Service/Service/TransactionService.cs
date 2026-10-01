@@ -9,6 +9,7 @@ public class TransactionService : ITransactionService
 {
     private readonly ITransactionRepository _repository;
     private readonly ICustomerRepository _customers;
+    private readonly IBalanceRepository _balances;
     private readonly IBusinessRepository _businesses;
     private readonly IAuditRepository _audits;
     private readonly IUnitOfWork _unitOfWork;
@@ -17,6 +18,7 @@ public class TransactionService : ITransactionService
     public TransactionService(
         ITransactionRepository repository,
         ICustomerRepository customers,
+        IBalanceRepository balances,
         IBusinessRepository businesses,
         IAuditRepository audits,
         IUnitOfWork unitOfWork,
@@ -24,18 +26,33 @@ public class TransactionService : ITransactionService
     {
         _repository = repository;
         _customers = customers;
+        _balances = balances;
         _businesses = businesses;
         _audits = audits;
         _unitOfWork = unitOfWork;
         _users = users;
     }
 
-    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(int page, int pageSize, ClaimsPrincipal principal)
+    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(TransactionFilterViewModel filter, ClaimsPrincipal principal)
     {
-        if (page < 1 || page > 10000 || pageSize < 1 || pageSize > 100)
-            throw new RuleException("Page must be 1–10000 and page size must be 1–100.");
+        PageRules.Validate(filter.Page, filter.PageSize);
+        if (filter.Kind != null && filter.Kind is not ("Sale" or "Expense" or "Payment" or "Opening" or "Debt"))
+            throw new RuleException("Choose a valid transaction kind.");
+        if (filter.Status is not ("All" or "Active" or "Voided"))
+            throw new RuleException("Choose a valid record status.");
+        filter.Keyword = Ledger.Text(filter.Keyword, 100);
         var owner = await CurrentOwner.GetAsync(principal, _users);
-        return await _repository.GetPageAsync(owner.BusinessId, page, pageSize);
+        using var snapshot = await _unitOfWork.BeginReadTransactionAsync();
+        if (filter.CustomerId.HasValue && (filter.CustomerId < 1 || await _customers.FindForUpdateAsync(owner.BusinessId, filter.CustomerId.Value) == null))
+            throw new RuleException("Customer not found.", 404);
+        return await _repository.GetPageAsync(owner.BusinessId, filter);
+    }
+
+    public async Task<EntryViewModel> GetDetailsAsync(int id, ClaimsPrincipal principal)
+    {
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        using var snapshot = await _unitOfWork.BeginReadTransactionAsync();
+        return await _repository.GetDetailsAsync(owner.BusinessId, id) ?? throw new RuleException("Transaction not found.", 404);
     }
 
     public async Task<SubmissionViewModel> RecordAsync(TransactionViewModel request, string key, ClaimsPrincipal principal)
@@ -57,7 +74,7 @@ public class TransactionService : ITransactionService
                 Duplicate = true
             };
         }
-        await TransactionRules.RecordAsync(_repository, _customers, _businesses, _audits, _unitOfWork, owner.BusinessId, owner.Id, request);
+        await TransactionRules.RecordAsync(_repository, _balances, _customers, _businesses, _audits, _unitOfWork, owner.BusinessId, owner.Id, request);
         _repository.AddSubmission(new Submission
         {
             BusinessId = owner.BusinessId,

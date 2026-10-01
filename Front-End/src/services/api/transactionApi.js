@@ -18,9 +18,14 @@ export const updateTransactionNotes = async (id, notes) => {
   return response.data || null;
 };
 
-export const getTransactionPage = async (page = 1, pageSize = 50) => {
+export const getTransactionPage = async (page = 1, pageSize = 10, filters = {}) => {
   const response = await apiClient.get(API_ENDPOINTS.TRANSACTIONS.GET_PAGE, {
-    params: { page, pageSize },
+    params: { page, pageSize, ...filters },
   });
+  return response.data;
+};
+
+export const getTransactionDetails = async (id) => {
+  const response = await apiClient.get(API_ENDPOINTS.TRANSACTIONS.GET_DETAILS(id));
   return response.data;
 };

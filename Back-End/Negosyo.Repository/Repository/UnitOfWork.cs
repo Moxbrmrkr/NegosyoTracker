@@ -28,6 +28,13 @@ public class UnitOfWork : IUnitOfWork
         return await _dbContext.Database.BeginTransactionAsync(isolation);
     }
 
+    public async Task<IDbContextTransaction> BeginReadTransactionAsync()
+    {
+        // MySQL consistent reads keep counts, pages and summaries on one committed snapshot.
+        var isolation = _dbContext.Database.IsSqlite() ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
+        return await _dbContext.Database.BeginTransactionAsync(isolation);
+    }
+
     public async Task LockBusinessAsync(int businessId)
     {
         await BusinessWriteLock.AcquireAsync(_dbContext, businessId);

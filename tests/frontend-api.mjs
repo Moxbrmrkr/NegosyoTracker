@@ -10,9 +10,9 @@ axios.defaults.adapter = async (config) => {
 };
 
 const { resetCsrf, ApiError } = await import('../Front-End/src/services/api/client.js');
-const { getBusinessState } = await import('../Front-End/src/services/api/businessApi.js');
-const { createCustomer, updateCustomer } = await import('../Front-End/src/services/api/customerApi.js');
-const { createTransaction, getTransactionPage } = await import('../Front-End/src/services/api/transactionApi.js');
+const { getBusinessOverview, getAuditPage } = await import('../Front-End/src/services/api/businessApi.js');
+const { createCustomer, updateCustomer, getCustomerPage, getCustomerDebtPage } = await import('../Front-End/src/services/api/customerApi.js');
+const { createTransaction, getTransactionPage, getTransactionDetails } = await import('../Front-End/src/services/api/transactionApi.js');
 const { login, logout } = await import('../Front-End/src/services/api/authApi.js');
 const { getReport, getReportExportUrl } = await import('../Front-End/src/services/api/reportApi.js');
 
@@ -49,10 +49,10 @@ async function check(description, action) {
 
 await check('reads return response data and use cookie credentials without a CSRF fetch', async () => {
   transport = async (config) => response(config, { customers: [{ id: 'customer-1' }] });
-  const state = await getBusinessState();
+  const state = await getBusinessOverview();
   assert.equal(state.customers[0].id, 'customer-1');
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, '/state');
+  assert.equal(requests[0].url, '/overview');
   assert.equal(requests[0].withCredentials, true);
 });
 
@@ -147,10 +147,10 @@ await check('failed CSRF fetch prevents a write and allows a later attempt', asy
 await check('authentication, rate limits, and network errors reject instead of returning an empty list', async () => {
   for (const status of [401, 429]) {
     transport = async (config) => failure(config, status, {});
-    await assert.rejects(getBusinessState(), (error) => error instanceof ApiError && error.status === status);
+    await assert.rejects(getBusinessOverview(), (error) => error instanceof ApiError && error.status === status);
   }
   transport = async (config) => { throw new axios.AxiosError('Network failure', 'ERR_NETWORK', config); };
-  await assert.rejects(getBusinessState(), (error) => error.status === 0 && error.message.includes('reach the server'));
+  await assert.rejects(getBusinessOverview(), (error) => error.status === 0 && error.message.includes('reach the server'));
 });
 
 await check('report dates use query parameters and export URLs remain same-origin', async () => {
@@ -175,7 +175,24 @@ await check('transaction pages preserve metadata and rate errors preserve Retry-
       headers: { 'retry-after': '30' }, config,
     });
   };
-  await assert.rejects(getBusinessState(), error => error.status === 429 && error.retryAfterSeconds === 30);
+  await assert.rejects(getBusinessOverview(), error => error.status === 429 && error.retryAfterSeconds === 30);
+});
+
+await check('page helpers send filters to the server and preserve complete totals', async () => {
+  const result = { items: [], page: 2, pageSize: 10, totalCount: 25, activeTotal: 1500, hasMore: true };
+  transport = async config => response(config, result);
+  assert.deepEqual(await getTransactionPage(2, 10, { kind: 'Sale', status: 'Active', keyword: 'Maria' }), result);
+  assert.deepEqual(requests.at(-1).params, { page: 2, pageSize: 10, kind: 'Sale', status: 'Active', keyword: 'Maria' });
+  await getCustomerPage(2, 10, { status: 'Unpaid', keyword: 'Maria' });
+  assert.equal(requests.at(-1).url, '/customers');
+  await getCustomerDebtPage(12, 2, 10, { status: 'Unpaid', date: '2026-10-01', debtId: 24 });
+  assert.equal(requests.at(-1).url, '/customers/12/debts');
+  assert.equal(requests.at(-1).params.debtId, 24);
+  await getTransactionDetails(24);
+  assert.equal(requests.at(-1).url, '/transactions/24');
+  await getAuditPage(2, 10);
+  assert.equal(requests.at(-1).url, '/audits');
+  assert.ok(requests.every(config => config.method === 'get'));
 });
 
 console.log(`Completed ${checks} frontend API unit checks. No API or database was contacted.`);

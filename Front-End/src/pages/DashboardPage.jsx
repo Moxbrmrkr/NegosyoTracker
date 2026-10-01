@@ -25,7 +25,6 @@ export function DashboardPage({
   outstanding,
   overdue,
   customerBalance,
-  balance,
   report,
   reportBusy,
   reportError,
@@ -89,12 +88,7 @@ export function DashboardPage({
               View history <ChevronRight size={16} />
             </button>
           </div>
-          <TransactionList
-            entries={state.entries.filter((e) => e.kind !== 'Debt' && !e.voidedAt).slice(0, 6)}
-            customer={customer}
-            open={open}
-            compact
-          />
+          <TransactionList entries={state.recentEntries} customer={customer} open={open} compact />
           <div className="panel-footer">
             <ShieldCheck size={15} /> Records stay with your business account.
           </div>
@@ -105,18 +99,15 @@ export function DashboardPage({
             <Users size={22} />
           </div>
           <div className="utang-number">{money(outstanding)}</div>
-          <p>
-            {state.customers.filter((c) => customerBalance(c.id) > 0).length} customers with an
-            unpaid balance
-          </p>
+          <p>{state.summary.unpaidCustomers} customers with an unpaid balance</p>
           <div className="utang-divider" />
           <div className="due-summary">
             <span>Overdue balances</span>
-            <strong>{money(overdue.reduce((s, d) => s + balance(d), 0))}</strong>
+            <strong>{money(state.summary.overdue)}</strong>
           </div>
           {overdue.length ? (
             <div className="overdue-list">
-              {[...new Set(overdue.map((d) => d.customerId))].slice(0, 3).map((id) => (
+              {overdue.slice(0, 3).map(({ id }) => (
                 <button
                   key={id}
                   onClick={() => {

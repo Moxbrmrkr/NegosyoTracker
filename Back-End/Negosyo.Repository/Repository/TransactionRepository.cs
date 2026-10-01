@@ -43,12 +43,51 @@ public class TransactionRepository : ITransactionRepository
         return QueryLimits.RequireComplete(result, QueryLimits.LedgerEntries);
     }
 
-    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(int businessId, int page, int pageSize)
+    private IQueryable<Entry> Filter(int businessId, TransactionFilterViewModel filter)
     {
-        var rows = await _dbContext.Entries.AsNoTracking()
-            .Where(item => item.BusinessId == businessId)
-            .OrderByDescending(item => item.Date).ThenByDescending(item => item.Id)
-            .Skip((page - 1) * pageSize)
+        var query = _dbContext.Entries.AsNoTracking().Where(item => item.BusinessId == businessId);
+        if (!string.IsNullOrEmpty(filter.Kind))
+            query = query.Where(item => item.Kind == filter.Kind);
+        if (filter.ExcludeDebt)
+            query = query.Where(item => item.Kind != "Debt");
+        if (filter.CustomerId.HasValue)
+            query = query.Where(item => item.CustomerId == filter.CustomerId);
+        if (filter.Status == "Active")
+            query = query.Where(item => item.VoidedAt == null);
+        if (filter.Status == "Voided")
+            query = query.Where(item => item.VoidedAt != null);
+        if (!string.IsNullOrEmpty(filter.Date))
+        {
+            var date = Ledger.Date(filter.Date);
+            query = query.Where(item => item.Date == date);
+        }
+        if (!string.IsNullOrEmpty(filter.Keyword))
+        {
+            var keyword = filter.Keyword.ToLowerInvariant();
+            var hasAmount = decimal.TryParse(filter.Keyword, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var amount);
+            query = query.Where(item => item.Notes.ToLower().Contains(keyword) || item.Category.ToLower().Contains(keyword)
+                || (hasAmount && item.Amount == amount)
+                || _dbContext.Customers.Any(customer => customer.BusinessId == businessId && customer.Id == item.CustomerId
+                    && customer.Name.ToLower().Contains(keyword)));
+        }
+        return query;
+    }
+
+    private async Task<decimal> SumAmountsAsync(IQueryable<Entry> query)
+    {
+        if (_dbContext.Database.IsSqlite())
+            return await query.SumAsync(item => (long)Math.Round((double)item.Amount * 100)) / 100m;
+        return await query.SumAsync(item => item.Amount);
+    }
+
+    public async Task<PageViewModel<EntryViewModel>> GetPageAsync(int businessId, TransactionFilterViewModel filter)
+    {
+        var query = Filter(businessId, filter);
+        var count = await query.LongCountAsync();
+        var total = await SumAmountsAsync(query.Where(item => item.VoidedAt == null));
+        var rows = await query.OrderByDescending(item => item.Date).ThenByDescending(item => item.Id)
+            .Skip((filter.Page - 1) * filter.PageSize)
             .Select(item => new EntryViewModel
             {
                 Id = item.Id,
@@ -66,14 +105,68 @@ public class TransactionRepository : ITransactionRepository
                 VoidedAt = item.VoidedAt,
                 VoidReason = item.VoidReason
             })
-            .Take(pageSize + 1).ToListAsync();
+            .Take(filter.PageSize).ToListAsync();
         return new PageViewModel<EntryViewModel>
         {
-            Items = rows.Take(pageSize).ToList(),
-            Page = page,
-            PageSize = pageSize,
-            HasMore = rows.Count > pageSize
+            Items = rows,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalCount = count,
+            HasMore = (long)filter.Page * filter.PageSize < count,
+            ActiveTotal = total
         };
+    }
+
+    public async Task<List<EntryViewModel>> GetRecentAsync(int businessId)
+    {
+        return await _dbContext.Entries.AsNoTracking()
+            .Where(item => item.BusinessId == businessId && item.Kind != "Debt" && item.VoidedAt == null)
+            .OrderByDescending(item => item.Date).ThenByDescending(item => item.Id)
+            .Select(item => new EntryViewModel
+            {
+                Id = item.Id,
+                BusinessId = item.BusinessId,
+                Kind = item.Kind,
+                CustomerId = item.CustomerId,
+                SaleId = item.SaleId,
+                Amount = item.Amount,
+                Date = item.Date,
+                DueDate = item.DueDate,
+                Method = item.Method,
+                Category = item.Category,
+                Notes = item.Notes,
+                CreatedAt = item.CreatedAt,
+                VoidedAt = item.VoidedAt,
+                VoidReason = item.VoidReason
+            })
+            .Take(6).ToListAsync();
+    }
+
+    public async Task<EntryViewModel?> GetDetailsAsync(int businessId, int id)
+    {
+        var row = await _dbContext.Entries.AsNoTracking().Where(item => item.BusinessId == businessId && item.Id == id)
+            .Select(item => new EntryViewModel
+            {
+                Id = item.Id,
+                BusinessId = item.BusinessId,
+                Kind = item.Kind,
+                CustomerId = item.CustomerId,
+                SaleId = item.SaleId,
+                Amount = item.Amount,
+                Date = item.Date,
+                DueDate = item.DueDate,
+                Method = item.Method,
+                Category = item.Category,
+                Notes = item.Notes,
+                CreatedAt = item.CreatedAt,
+                VoidedAt = item.VoidedAt,
+                VoidReason = item.VoidReason
+            })
+            .SingleOrDefaultAsync();
+        if (row != null && row.Kind == "Sale")
+            row.SalePaid = await SumAmountsAsync(_dbContext.Entries.Where(item => item.BusinessId == businessId
+                && item.SaleId == id && item.Kind == "Payment" && item.VoidedAt == null));
+        return row;
     }
 
     public async Task<List<Allocation>> GetLedgerAllocationsAsync(int businessId)

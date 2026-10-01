@@ -6,7 +6,9 @@ public interface ITransactionRepository
     Task<List<Entry>> GetLedgerEntriesAsync(int businessId);
     Task<List<Allocation>> GetLedgerAllocationsAsync(int businessId);
     Task<List<EntryViewModel>> GetEntriesAsync(int businessId);
-    Task<PageViewModel<EntryViewModel>> GetPageAsync(int businessId, int page, int pageSize);
+    Task<PageViewModel<EntryViewModel>> GetPageAsync(int businessId, TransactionFilterViewModel filter);
+    Task<List<EntryViewModel>> GetRecentAsync(int businessId);
+    Task<EntryViewModel?> GetDetailsAsync(int businessId, int id);
     Task<List<AllocationViewModel>> GetAllocationsAsync(int businessId);
     Task<Entry?> FindForUpdateAsync(int businessId, int entryId);
     Task<Submission?> FindSubmissionAsync(int businessId, string key);

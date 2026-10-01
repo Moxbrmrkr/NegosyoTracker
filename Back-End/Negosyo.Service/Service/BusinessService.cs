@@ -6,6 +6,7 @@ public class BusinessService : IBusinessService
 {
     private readonly IBusinessRepository _repository;
     private readonly ICustomerRepository _customers;
+    private readonly IBalanceRepository _balances;
     private readonly ITransactionRepository _transactions;
     private readonly IAuditRepository _audits;
     private readonly IUnitOfWork _unitOfWork;
@@ -14,6 +15,7 @@ public class BusinessService : IBusinessService
     public BusinessService(
         IBusinessRepository repository,
         ICustomerRepository customers,
+        IBalanceRepository balances,
         ITransactionRepository transactions,
         IAuditRepository audits,
         IUnitOfWork unitOfWork,
@@ -21,10 +23,54 @@ public class BusinessService : IBusinessService
     {
         _repository = repository;
         _customers = customers;
+        _balances = balances;
         _transactions = transactions;
         _audits = audits;
         _unitOfWork = unitOfWork;
         _users = users;
+    }
+
+    public async Task<BusinessOverviewViewModel> GetOverviewAsync(ClaimsPrincipal principal)
+    {
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        using var snapshot = await _unitOfWork.BeginReadTransactionAsync();
+        var businessId = owner.BusinessId;
+        var today = Ledger.Today;
+        var business = await _repository.GetDetailsAsync(businessId) ?? throw new RuleException("Business not found.", 404);
+        var customers = await _customers.GetCustomersAsync(businessId);
+        var balances = (await _balances.GetCustomerBalancesAsync(businessId, today)).ToDictionary(item => item.CustomerId);
+        foreach (var customer in customers)
+        {
+            customer.Outstanding = balances.GetValueOrDefault(customer.Id)?.Outstanding ?? 0;
+            customer.Overdue = balances.GetValueOrDefault(customer.Id)?.Overdue ?? 0;
+        }
+        var daily = (await _balances.GetDailyTotalsAsync(businessId, today, today)).SingleOrDefault();
+        return new BusinessOverviewViewModel
+        {
+            Business = business,
+            Email = owner.Email,
+            Today = today,
+            Customers = customers,
+            RecentEntries = await _transactions.GetRecentAsync(businessId),
+            Summary = new LedgerSummaryViewModel
+            {
+                Sales = daily?.Sales ?? 0,
+                Received = daily?.Received ?? 0,
+                Expenses = daily?.Expenses ?? 0,
+                Outstanding = balances.Values.Sum(item => item.Outstanding),
+                Overdue = balances.Values.Sum(item => item.Overdue),
+                UnpaidCustomers = customers.Count(item => item.Outstanding > 0),
+                ActiveCustomers = customers.Count(item => !item.Archived)
+            }
+        };
+    }
+
+    public async Task<PageViewModel<AuditViewModel>> GetAuditPageAsync(int page, int pageSize, ClaimsPrincipal principal)
+    {
+        PageRules.Validate(page, pageSize);
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        using var snapshot = await _unitOfWork.BeginReadTransactionAsync();
+        return await _audits.GetPageAsync(owner.BusinessId, page, pageSize);
     }
 
     public async Task<BusinessStateViewModel> GetStateAsync(ClaimsPrincipal principal)

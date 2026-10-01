@@ -15,6 +15,10 @@ export function TransactionFields({
   debts,
   balance,
   pending,
+  availableOutstanding,
+  balanceBusy,
+  balanceError,
+  selectedBalanceUnavailable,
 }) {
   const customerSelect = useRef(null);
   const requiresCustomer = kind !== 'Sale' || pending > 0;
@@ -139,6 +143,11 @@ export function TransactionFields({
               onChange={(e) => set('debtId', e.target.value === '' ? '' : Number(e.target.value))}
             >
               <option value="">Oldest due balance first</option>
+              {selectedBalanceUnavailable && (
+                <option value={form.debtId} disabled>
+                  Selected balance is unavailable
+                </option>
+              )}
               {debts.map((d) => (
                 <option key={d.id} value={d.id}>
                   {shortDate(d.dueDate)} · {money(balance(d))}
@@ -149,11 +158,11 @@ export function TransactionFields({
           <div className="amount-summary">
             <span>Available outstanding balance</span>
             <strong>
-              {money(
-                debts
-                  .filter((d) => (!form.debtId || d.id === form.debtId) && d.date <= form.date)
-                  .reduce((s, d) => s + balance(d), 0),
-              )}
+              {balanceBusy
+                ? 'Loading…'
+                : balanceError
+                  ? 'Unavailable'
+                  : money(availableOutstanding)}
             </strong>
           </div>
           <p className="field-help">

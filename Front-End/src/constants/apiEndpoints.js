@@ -14,15 +14,19 @@ export const API_ENDPOINTS = {
     CHANGE_PASSWORD: '/auth/password',
   },
   BUSINESS: {
-    GET_STATE: '/state',
+    GET_OVERVIEW: '/overview',
+    GET_AUDITS: '/audits',
     UPDATE: '/business',
   },
   CUSTOMERS: {
+    GET_PAGE: '/customers',
+    GET_DEBTS: (id) => `/customers/${encodeURIComponent(id)}/debts`,
     CREATE: '/customers',
     UPDATE: (id) => `/customers/${encodeURIComponent(id)}`,
   },
   TRANSACTIONS: {
     GET_PAGE: '/transactions',
+    GET_DETAILS: (id) => `/transactions/${encodeURIComponent(id)}`,
     CREATE: '/transactions',
     VOID: (id) => `/transactions/${encodeURIComponent(id)}/void`,
     UPDATE_NOTES: (id) => `/transactions/${encodeURIComponent(id)}/notes`,

@@ -15,12 +15,12 @@ import { Activity } from './pages/ActivityPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { addDays } from './lib/formatters.js';
 import { logout } from './services/api/authApi.js';
-import { getBusinessState } from './services/api/businessApi.js';
+import { getBusinessOverview } from './services/api/businessApi.js';
 import { getReport } from './services/api/reportApi.js';
 
 import { ReportsPage } from './pages/ReportsPage.jsx';
 
-import { summarizeLedger } from './lib/ledger.js';
+import { overviewSelectors } from './lib/overview.js';
 
 export function App() {
   const [state, setState] = useState(null);
@@ -38,7 +38,7 @@ export function App() {
   const [period, setPeriod] = useState('This month');
   async function load() {
     try {
-      const s = await getBusinessState();
+      const s = await getBusinessOverview();
       setState(s);
       setRange((r) => r || { from: s.today.slice(0, 8) + '01', to: s.today });
       setError('');
@@ -98,8 +98,7 @@ export function App() {
         {error && <div className="global-error">{error}</div>}
       </>
     );
-  const { customer, balance, debts, outstanding, customerBalance, overdue, total } =
-    summarizeLedger(state);
+  const { customer, outstanding, customerBalance, overdue, total } = overviewSelectors(state);
   const changePage = (p) => {
     setPage(p);
     setCustomerId(null);
@@ -159,7 +158,6 @@ export function App() {
               outstanding={outstanding}
               overdue={overdue}
               customerBalance={customerBalance}
-              balance={balance}
               report={report}
               reportBusy={reportBusy}
               reportError={reportError}
@@ -167,9 +165,8 @@ export function App() {
           )}
           {['Sales', 'Expenses'].includes(page) && (
             <TransactionsPage
-              entries={state.entries.filter(
-                (e) => e.kind === (page === 'Sales' ? 'Sale' : 'Expense'),
-              )}
+              key={page}
+              refreshKey={state}
               customer={customer}
               open={open}
               type={page}
@@ -178,10 +175,9 @@ export function App() {
           {page === 'Customers' &&
             (selected ? (
               <CustomerDetail
+                key={selected.id}
                 customer={selected}
                 state={state}
-                debts={debts}
-                balance={balance}
                 open={open}
                 back={() => setCustomerId(null)}
               />
@@ -207,7 +203,7 @@ export function App() {
               reportError={reportError}
             />
           )}
-          {page === 'Activity' && <Activity rows={state.audits} />}
+          {page === 'Activity' && <Activity refreshKey={state} />}
           {page === 'Settings' && <SettingsPage state={state} reload={load} notify={notify} />}
           <footer className="main-footer">
             <span>Negosyo Tracker</span>
@@ -223,13 +219,7 @@ export function App() {
         </div>
       )}
       {drawer && (
-        <Drawer
-          drawer={drawer}
-          state={state}
-          balance={balance}
-          onClose={() => setDrawer(null)}
-          onSaved={saved}
-        />
+        <Drawer drawer={drawer} state={state} onClose={() => setDrawer(null)} onSaved={saved} />
       )}
     </div>
   );

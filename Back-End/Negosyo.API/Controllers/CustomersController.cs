@@ -16,6 +16,20 @@ public class CustomersController : ControllerBase
         _service = service;
     }
 
+    [HttpGet]
+    public async Task<ActionResult<PageViewModel<CustomerDetailsViewModel>>> GetPage(
+        int page = 1, int pageSize = 10, string? keyword = null, string status = "All")
+    {
+        return Ok(await _service.GetPageAsync(page, pageSize, keyword, status, User));
+    }
+
+    [HttpGet("{id:int}/debts")]
+    public async Task<ActionResult<PageViewModel<DebtBalanceViewModel>>> Debts(int id,
+        int page = 1, int pageSize = 10, string status = "All", string? date = null, int? debtId = null)
+    {
+        return Ok(await _service.GetDebtPageAsync(id, page, pageSize, status, date, debtId, User));
+    }
+
     [HttpPost]
     public async Task<ActionResult<CustomerCreatedViewModel>> Create(CustomerViewModel request)
     {

@@ -17,9 +17,15 @@ public class TransactionsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<PageViewModel<EntryViewModel>>> GetPage([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+    public async Task<ActionResult<PageViewModel<EntryViewModel>>> GetPage([FromQuery] TransactionFilterViewModel filter)
     {
-        return Ok(await _service.GetPageAsync(page, pageSize, User));
+        return Ok(await _service.GetPageAsync(filter, User));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<EntryViewModel>> Details(int id)
+    {
+        return Ok(await _service.GetDetailsAsync(id, User));
     }
 
     [HttpPost]
