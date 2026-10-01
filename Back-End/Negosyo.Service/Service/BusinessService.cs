@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
+namespace Negosyo.Service.Service;
+
+public class BusinessService : IBusinessService
+{
+    private readonly IBusinessRepository _repository;
+    private readonly ICustomerRepository _customers;
+    private readonly ITransactionRepository _transactions;
+    private readonly IAuditRepository _audits;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly UserManager<Owner> _users;
+
+    public BusinessService(
+        IBusinessRepository repository,
+        ICustomerRepository customers,
+        ITransactionRepository transactions,
+        IAuditRepository audits,
+        IUnitOfWork unitOfWork,
+        UserManager<Owner> users)
+    {
+        _repository = repository;
+        _customers = customers;
+        _transactions = transactions;
+        _audits = audits;
+        _unitOfWork = unitOfWork;
+        _users = users;
+    }
+
+    public async Task<BusinessStateViewModel> GetStateAsync(ClaimsPrincipal principal)
+    {
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        var businessId = owner.BusinessId;
+        var business = await _repository.GetDetailsAsync(businessId) ?? throw new RuleException("Business not found.", 404);
+        var customerList = await _customers.GetCustomersAsync(businessId);
+        var entries = await _transactions.GetEntriesAsync(businessId);
+        var allocations = await _transactions.GetAllocationsAsync(businessId);
+        var auditList = await _audits.GetRecentAsync(businessId);
+        return new BusinessStateViewModel
+        {
+            Business = business,
+            Email = owner.Email,
+            Today = Ledger.Today,
+            Customers = customerList,
+            Entries = entries,
+            Allocations = allocations,
+            Audits = auditList
+        };
+    }
+
+    public async Task UpdateAsync(BusinessViewModel request, ClaimsPrincipal principal)
+    {
+        var owner = await CurrentOwner.GetAsync(principal, _users);
+        var business = await _repository.FindForUpdateAsync(owner.BusinessId) ?? throw new RuleException("Business not found.", 404);
+        var name = Ledger.Text(request.Name, 100);
+        var ownerName = Ledger.Text(request.OwnerName, 100);
+        var categories = Ledger.Text(request.Categories, 256).Split(',')
+            .Select(x => x.Trim())
+            .Where(x => x.Length > 0).Distinct()
+            .ToList();
+        if (name == "" || ownerName == "" || categories.Count == 0 || categories.Any(x => x.Length > 80))
+            throw new RuleException("Provide business name, owner name, and valid categories.");
+        business.Name = name;
+        business.OwnerName = ownerName;
+        business.Categories = string.Join(',', categories);
+        _audits.Add(Ledger.Log(owner.BusinessId, owner.Id, "Updated business settings", business.Id));
+        await _unitOfWork.SaveChangesAsync();
+    }
+}

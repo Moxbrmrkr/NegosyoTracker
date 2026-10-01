@@ -1,0 +1,11 @@
+global using Negosyo.Domain.Entity;
+global using Negosyo.Domain.ViewModel;
+global using Negosyo.Domain.Rules;
+global using Negosyo.Domain.Exceptions;
+global using Negosyo.Repository.Abstract;
+global using Negosyo.Repository.Repository;
+global using Negosyo.Repository.Data;
+global using Negosyo.Service.Abstract;
+global using Negosyo.Service.Service;
+global using Negosyo.API.Configuration;
+global using Negosyo.API.Middleware;

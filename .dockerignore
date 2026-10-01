@@ -1,0 +1,12 @@
+**/node_modules
+**/bin
+**/obj
+**/*.db*
+**/dev-mail
+**/.runtime
+**/backups
+**/.env
+
+.vs/
+*.user
+*.suo

@@ -1,0 +1,10 @@
+global using Negosyo.Domain.Entity;
+global using Negosyo.Domain.ViewModel;
+global using Negosyo.Domain.Rules;
+global using Negosyo.Domain.Exceptions;
+global using Negosyo.Repository.Abstract;
+global using Negosyo.Service.Abstract;
+global using Negosyo.Service.Security;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.AspNetCore.Hosting;

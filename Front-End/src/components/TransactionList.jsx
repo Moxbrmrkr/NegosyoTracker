@@ -1,0 +1,75 @@
+import React from 'react';
+import { ShoppingBag, Wallet, Users, ChevronRight, ArrowDownLeft } from 'lucide-react';
+import { Empty, Badge } from './ui.jsx';
+import { money, shortDate } from '../lib/formatters.js';
+
+export function TransactionList({ entries, customer, open, compact = false }) {
+  if (!entries.length)
+    return (
+      <Empty
+        title="Your first entry starts here"
+        text="Record a sale or expense and it will appear here."
+      />
+    );
+  return (
+    <div className={'transaction-list ' + (compact ? 'compact' : '')}>
+      {entries.map((e) => {
+        const I =
+          e.kind === 'Sale'
+            ? ShoppingBag
+            : e.kind === 'Expense'
+              ? Wallet
+              : e.kind === 'Payment'
+                ? ArrowDownLeft
+                : Users;
+        return (
+          <button
+            className={'transaction-row ' + (e.voidedAt ? 'voided' : '')}
+            key={e.id}
+            onClick={() => open('Details', { entry: e })}
+          >
+            <span className={'transaction-icon ' + e.kind.toLowerCase()}>
+              <I size={20} />
+            </span>
+            <span className="transaction-main">
+              <strong>
+                {customer(e.customerId)?.name ||
+                  e.category ||
+                  e.notes ||
+                  (e.kind === 'Sale'
+                    ? 'Walk-in sale'
+                    : e.kind === 'Opening'
+                      ? 'Existing utang'
+                      : e.kind)}
+              </strong>
+              <span>
+                {e.kind === 'Opening' ? 'Opening balance' : e.kind} · {shortDate(e.date)}
+                {e.method ? ' · ' + e.method : ''}
+              </span>
+            </span>
+            <span className="transaction-amount">
+              <strong>
+                {e.kind === 'Expense' ? '−' : ''}
+                {money(e.amount)}
+              </strong>
+              {e.voidedAt ? (
+                <Badge tone="neutral">Voided</Badge>
+              ) : (
+                <small>
+                  {e.kind === 'Payment'
+                    ? 'Received'
+                    : e.kind === 'Expense'
+                      ? 'Paid'
+                      : e.kind === 'Opening'
+                        ? 'Existing balance'
+                        : 'Recorded'}
+                </small>
+              )}
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
