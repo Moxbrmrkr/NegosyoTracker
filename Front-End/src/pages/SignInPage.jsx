@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, ShieldCheck, LoaderCircle } from 'lucide-react';
+import { ThemeToggle } from '../components/ThemeToggle.jsx';
 import { Button, Field } from '../components/ui.jsx';
 import {
   login,
@@ -96,6 +97,9 @@ export function Auth({ onLogin }) {
         </div>
       </section>
       <section className="auth-form">
+        <div className="auth-theme-toggle">
+          <ThemeToggle />
+        </div>
         <div className="auth-form-inner">
           <span className="eyebrow">NEGOSYO TRACKER</span>
           <h2>

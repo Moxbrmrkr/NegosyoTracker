@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTheme } from '../components/ThemeProvider.jsx';
 import { Button, Field } from '../components/ui.jsx';
 import { changePassword } from '../services/api/authApi.js';
 import { updateBusiness } from '../services/api/businessApi.js';
 
 export function SettingsPage({ state, reload, notify }) {
+  const { preference, chooseTheme } = useTheme();
   const [form, setForm] = useState({
     name: state.business.name,
     ownerName: state.business.ownerName,
@@ -34,6 +36,18 @@ export function SettingsPage({ state, reload, notify }) {
   return (
     <div className="settings-grid">
       {error && <div className="notice error">{error}</div>}
+      <section className="panel settings-panel appearance-panel">
+        <h2>Appearance</h2>
+        <label className="field">
+          <span>Color theme</span>
+          <select value={preference} onChange={(event) => chooseTheme(event.target.value)}>
+            <option value="system">Use device setting</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <p className="muted">Saved in this browser. Your choice applies to all screens.</p>
+      </section>
       <section className="panel settings-panel">
         <h2>Business details</h2>
         <form onSubmit={(e) => save(e, 'business')}>

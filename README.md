@@ -49,6 +49,10 @@ For a backend-hosted preview, run `npm run build` from Front-End, then start the
 
 A clean clone does not contain private MySQL configuration. Supply `ConnectionStrings__Default` for a configured MySQL database. For isolated Development checks, set `Database__Provider=Sqlite` and `ConnectionStrings__Default=Data Source=<new test file>` in the backend environment. SQLite is rejected outside Development.
 
+## Appearance
+
+Use the moon/sun button in the workspace header or sign-in screen to switch themes. Settings → Appearance offers Light, Dark and Use device setting. The default follows the device; an explicit choice is stored in this browser and shared across its tabs. The theme applies before the first paint and covers forms, navigation, reports and status notices. No account or database changes are needed.
+
 ## Checks
 
 ```powershell

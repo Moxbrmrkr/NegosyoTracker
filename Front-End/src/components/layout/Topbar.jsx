@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight, Menu, CalendarDays } from 'lucide-react';
+import { ThemeToggle } from '../ThemeToggle.jsx';
 import { shortDate } from '../../lib/formatters.js';
 
 export function Topbar({ page, today, setMobile }) {
@@ -17,10 +18,13 @@ export function Topbar({ page, today, setMobile }) {
           Workspace <ChevronRight size={14} /> <strong>{page}</strong>
         </span>
       </div>
-      <span className="header-date">
-        <CalendarDays size={16} />
-        {shortDate(today)}
-      </span>
+      <div className="topbar-actions">
+        <ThemeToggle />
+        <span className="header-date">
+          <CalendarDays size={16} />
+          {shortDate(today)}
+        </span>
+      </div>
     </header>
   );
 }

@@ -1,0 +1,294 @@
+/* Theme controls are shared by the workspace and authentication screens. */
+:root {
+  color-scheme: light;
+}
+.topbar .topbar-actions {
+  gap: 16px;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.auth-form {
+  position: relative;
+}
+.auth-theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+}
+.appearance-panel {
+  grid-column: 1 / -1;
+}
+.appearance-panel .field {
+  max-width: 360px;
+}
+.appearance-panel .muted {
+  margin: 0;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #f0f0f0;
+  background: #000000;
+  --green: #7ddbb5;
+  --muted: #b3b3b3;
+  --border: #333333;
+  --surface: #141414;
+  --surface-alt: #1e1e1e;
+  --text: #f0f0f0;
+  --secondary: #b3b3b3;
+  --hover: #292929;
+  --danger: #ffb8ae;
+  --danger-bg: #452a29;
+  --warning: #f4d38b;
+  --warning-bg: #3f3523;
+  --success-bg: #213e30;
+}
+[data-theme='dark']
+  :is(
+    .sidebar,
+    .stat-card,
+    .quick-actions,
+    .panel,
+    .transaction-row,
+    .customer-list > button,
+    .balance-summary > div,
+    .drawer,
+    .bottom-nav,
+    .auth-shell
+  ) {
+  background: var(--surface);
+}
+[data-theme='dark'] .topbar {
+  background: #141414ed;
+}
+[data-theme='dark']
+  :is(
+    .panel-footer,
+    .list-summary,
+    .search-box,
+    .segments,
+    .fixed-settings,
+    .amount-summary,
+    .empty-icon,
+    .avatar,
+    .activity-check
+  ) {
+  background: var(--surface-alt);
+}
+[data-theme='dark']
+  :is(
+    .panel-heading,
+    .transaction-row,
+    .panel-footer,
+    .pagination,
+    .customer-list > button,
+    .debt-list > div,
+    .segments,
+    .activity-list > div,
+    .empty-icon
+  ) {
+  border-color: var(--border);
+}
+[data-theme='dark']
+  :is(
+    .button,
+    .pagination button,
+    .field input,
+    .field select,
+    .field textarea,
+    .list-toolbar > input,
+    .list-toolbar > select
+  ) {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme='dark']
+  :is(
+    .button:hover,
+    .transaction-row:hover,
+    .customer-list > button:hover,
+    .sidebar nav button:hover,
+    .theme-toggle:hover
+  ) {
+  background: var(--hover);
+}
+[data-theme='dark'] .button.primary {
+  background: #237b5e;
+  border-color: #237b5e;
+  color: #fff;
+}
+[data-theme='dark'] .button.primary:hover {
+  background: #1b694f;
+}
+[data-theme='dark'] .button.light {
+  background: var(--surface-alt);
+  color: var(--green);
+}
+[data-theme='dark'] .button.danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: #725049;
+}
+[data-theme='dark'] :is(.sidebar nav button.active, .segments button.selected, .nav-count) {
+  background: var(--surface-alt);
+  color: var(--green);
+}
+[data-theme='dark']
+  :is(
+    .breadcrumb strong,
+    .field,
+    .search-box input,
+    .transaction-main strong,
+    .transaction-amount strong,
+    .list-summary strong,
+    .customer-summary strong,
+    .customer-name strong,
+    .customer-money,
+    .debt-list strong,
+    .balance-summary strong,
+    .activity-list strong,
+    .detail-fields dd,
+    .empty h3,
+    .chart-row strong,
+    .fixed-settings strong
+  ) {
+  color: var(--text);
+}
+[data-theme='dark']
+  :is(
+    .brand > div > span,
+    .business-switch small,
+    .business-icon,
+    .nav-caption,
+    .sidebar nav button,
+    .owner small,
+    .owner button,
+    .avatar,
+    .icon-button,
+    .breadcrumb,
+    .header-date,
+    .mobile-toggle,
+    .page-heading p,
+    .eyebrow,
+    .field-help,
+    .stat-top,
+    .stat-foot,
+    .transaction-row,
+    .transaction-main > span,
+    .transaction-amount small,
+    .panel-footer,
+    .empty p,
+    .chart-legend,
+    .chart-row,
+    .main-footer,
+    .search-box,
+    .list-summary,
+    .pagination,
+    .customer-summary,
+    .customer-list > button,
+    .customer-name > span,
+    .customer-profile p,
+    .debt-list span:not(.badge),
+    .segments button,
+    .date-fields .field > span,
+    .balance-summary span,
+    .report-note,
+    .fixed-settings,
+    .activity-check,
+    .activity-list p,
+    .activity-list small,
+    .activity-list time,
+    .amount-summary,
+    .checkbox,
+    .detail-fields dt,
+    .loading,
+    .loading-inline,
+    .auth-links
+  ) {
+  color: var(--secondary);
+}
+[data-theme='dark'] :is(input, textarea)::placeholder {
+  color: var(--secondary);
+  opacity: 1;
+}
+[data-theme='dark'] :is(.stat-icon.green, .transaction-icon.sale, .badge.green, .notice.success) {
+  background: var(--success-bg);
+  color: #9ae5ba;
+}
+[data-theme='dark'] :is(.stat-icon.blue, .transaction-icon.payment, .transaction-icon) {
+  background: #25374a;
+  color: #a9caff;
+}
+[data-theme='dark']
+  :is(.stat-icon.orange, .transaction-icon.expense, .badge.amber, .notice.warning) {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+[data-theme='dark'] :is(.stat-icon.purple, .transaction-icon.opening) {
+  background: #383048;
+  color: #d2b9ee;
+}
+[data-theme='dark'] :is(.badge.red, .notice.error, .global-error) {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+[data-theme='dark'] .badge.neutral {
+  background: var(--surface-alt);
+  color: var(--secondary);
+}
+[data-theme='dark'] .chart-row small {
+  color: var(--warning);
+}
+[data-theme='dark'] :is(.auth-brand, .utang-panel) {
+  background: #141414;
+}
+[data-theme='dark'] .drawer-overlay {
+  background: #000000b3;
+}
+[data-theme='dark'] .overdue-list .avatar {
+  background: #ffffff25;
+  color: #e1f1e8;
+}
+[data-theme='dark'] .bottom-nav button {
+  color: var(--secondary);
+}
+[data-theme='dark'] .bottom-nav button.active {
+  color: var(--green);
+}
+@media (max-width: 600px) {
+  .topbar .topbar-actions {
+    gap: 4px;
+  }
+  .topbar .breadcrumb {
+    gap: 5px;
+  }
+  .topbar .theme-toggle {
+    min-width: 40px;
+  }
+}
+
+[data-theme='dark'] .brand-mark {
+  background: #237b5e;
+}
+
+[data-theme='dark']
+  :is(
+    .auth-brand p,
+    .auth-brand .eyebrow,
+    .auth-features > span,
+    .auth-features svg,
+    .auth-bottom,
+    .utang-heading,
+    .utang-panel > p,
+    .due-summary,
+    .no-overdue
+  ) {
+  color: var(--secondary);
+}
