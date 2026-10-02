@@ -58,6 +58,52 @@
   margin-top: 10px;
   line-height: 1.6;
 }
+.dashboard-cash-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 18px 22px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface, #fff);
+}
+.dashboard-cash-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.dashboard-cash-summary > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+}
+.dashboard-cash-summary span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.dashboard-cash-summary strong {
+  color: var(--text, #172c26);
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .dashboard-cash-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+  .dashboard-cash-summary > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding-left: 0;
+    padding-top: 14px;
+  }
+}
 .quick-actions {
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -157,7 +203,8 @@
   background: #edf2fc;
   color: #6e8bc1;
 }
-.transaction-icon.opening {
+.transaction-icon.opening,
+.transaction-icon.loan {
   background: #f3edf9;
   color: #9980b6;
 }

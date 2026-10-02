@@ -414,13 +414,17 @@ async function verifyOverview(client) {
   const balance = debt => cents(debt.amount) - snapshot.allocations
     .filter(item => item.debtId === debt.id && activeIds.has(item.paymentId))
     .reduce((sum, item) => sum + cents(item.amount), 0);
-  const debts = active.filter(entry => ['Debt', 'Opening'].includes(entry.kind));
+  const debts = active.filter(entry => ['Debt', 'Opening', 'Loan'].includes(entry.kind));
   assert.equal(cents(overview.summary.outstanding), debts.reduce((sum, debt) => sum + balance(debt), 0));
   assert.equal(cents(overview.summary.overdue), debts.filter(debt => debt.dueDate < today)
     .reduce((sum, debt) => sum + balance(debt), 0));
-  for (const [kind, field] of [['Sale', 'sales'], ['Payment', 'received'], ['Expense', 'expenses']])
+  for (const [kind, field] of [['Sale', 'sales'], ['Payment', 'received'], ['Expense', 'expenses'], ['Loan', 'loansGiven']])
     assert.equal(cents(overview.summary[field]), active.filter(entry => entry.kind === kind && entry.date === today)
       .reduce((sum, entry) => sum + cents(entry.amount), 0));
+  assert.equal(cents(overview.summary.salesReceived), active.filter(entry => entry.kind === 'Payment' && entry.saleId && entry.date === today)
+    .reduce((sum, entry) => sum + cents(entry.amount), 0));
+  assert.equal(cents(overview.summary.collections), active.filter(entry => entry.kind === 'Payment' && !entry.saleId && entry.date === today)
+    .reduce((sum, entry) => sum + cents(entry.amount), 0));
   for (const customer of overview.customers)
     assert.equal(cents(customer.outstanding), debts.filter(debt => debt.customerId === customer.id)
       .reduce((sum, debt) => sum + balance(debt), 0));
@@ -496,6 +500,69 @@ check(true, 'all new page endpoints validate page bounds and filters');
 await verifyOverview(c);
 check(true, 'overview remains accurate after paginated search fixtures and corrections');
 
+// Cash loans are receivables and money out, never product sales or expenses.
+const lendingOwner = await owner('Loans and product credit');
+const lending = lendingOwner.c;
+const borrower = (await lending.call('/customers', { name: 'John Paul' })).id;
+await lending.tx({ kind: 'Sale', amount: 500, paidNow: 500, date: today, method: 'Bank transfer' });
+const loanPayload = { kind: 'Loan', amount: 12500, date: today, customerId: borrower, dueDate: today, method: 'GCash' };
+await lending.tx({ ...loanPayload, customerId: null }, undefined, 400);
+await lending.tx({ ...loanPayload, dueDate: prior }, undefined, 400);
+await lending.tx({ ...loanPayload, method: 'Unknown' }, undefined, 400);
+await lending.tx({ ...loanPayload, paidNow: 100 }, undefined, 400);
+const loanKey = randomUUID();
+await lending.tx(loanPayload, loanKey);
+await lending.tx(loanPayload, loanKey);
+let loanReport = await lending.call(`/reports?from=${today}&to=${today}`);
+check(loanReport.sales === 500 && loanReport.salesReceived === 500 && loanReport.collections === 0 &&
+  loanReport.received === 500 && loanReport.loansGiven === 12500 && loanReport.expenses === 0 &&
+  loanReport.netCash === -12000 && loanReport.outstanding === 12500,
+  'cash loan reduces cash and creates utang without inflating sales, expenses or duplicate submissions');
+let loanState = await lending.call('/state');
+const moneyLoan = loanState.entries.find(entry => entry.kind === 'Loan');
+check(loanState.entries.filter(entry => entry.kind === 'Loan').length === 1 &&
+  (await lending.call(`/customers/${borrower}/debts?status=Unpaid`)).items[0].kind === 'Loan',
+  'cash loans appear in payable customer balances');
+await verifyOverview(lending);
+const beforeLoanDay = await lending.call(`/reports?from=${prior}&to=${prior}`);
+check(beforeLoanDay.loansGiven === 0 && beforeLoanDay.outstanding === 0 && beforeLoanDay.netCash === 0,
+  'historical reports do not include later loan disbursements or outstanding balances');
+const lendingOther = (await owner('Separate lending business')).c;
+await lendingOther.call(`/transactions/${moneyLoan.id}`, undefined, 'GET', null, 404);
+await lendingOther.tx({ kind: 'Payment', amount: 1, date: today, customerId: borrower, debtId: moneyLoan.id, method: 'Cash' }, undefined, 400);
+await lending.tx({ kind: 'Payment', amount: 1000, date: today, customerId: borrower, debtId: moneyLoan.id, method: 'Bank transfer' });
+loanReport = await lending.call(`/reports?from=${today}&to=${today}`);
+check(loanReport.sales === 500 && loanReport.salesReceived === 500 && loanReport.collections === 1000 &&
+  loanReport.received === 1500 && loanReport.outstanding === 11500 && loanReport.netCash === -11000,
+  'loan principal collections increase money received and reduce utang without adding sales');
+await lending.call(`/transactions/${moneyLoan.id}/void`, { reason: 'Incorrect loan' }, 'POST', null, 400);
+loanState = await lending.call('/state');
+const loanReceipt = loanState.entries.find(entry => entry.kind === 'Payment' && !entry.saleId);
+await lending.call(`/transactions/${loanReceipt.id}/void`, { reason: 'Incorrect repayment' });
+await lending.call(`/transactions/${moneyLoan.id}/void`, { reason: 'Incorrect loan' });
+loanReport = await lending.call(`/reports?from=${today}&to=${today}`);
+check(loanReport.loansGiven === 0 && loanReport.collections === 0 && loanReport.outstanding === 0 && loanReport.netCash === 500,
+  'voiding a loan requires reversing collections and restores cash and outstanding totals');
+await lending.tx({ kind: 'Sale', amount: 250, paidNow: 0, date: today, customerId: borrower, dueDate: today, method: 'Cash' });
+let productSale = (await lending.call('/transactions?kind=Sale')).items.find(entry => entry.amount === 250);
+check(productSale.saleOutstanding === 250 && (await lending.call(`/reports?from=${today}&to=${today}`)).salesReceived === 500,
+  'unpaid products retain product sales while paid-at-sale totals and sale status stay separate');
+const productDebt = (await lending.call(`/customers/${borrower}/debts?status=Unpaid`)).items[0];
+await lending.tx({ kind: 'Payment', amount: 100, date: today, customerId: borrower, debtId: productDebt.id, method: 'Cash' });
+productSale = await lending.call(`/transactions/${productSale.id}`);
+check(productSale.saleOutstanding === 150 && productSale.salePaid === 0,
+  'sale status includes subsequent partial collections without changing paid-at-sale amount');
+await lending.tx({ kind: 'Payment', amount: 150, date: today, customerId: borrower, debtId: productDebt.id, method: 'Cash' });
+check((await lending.call(`/transactions/${productSale.id}`)).saleOutstanding === 0 &&
+  (await lending.call(`/reports?from=${today}&to=${today}`)).sales === 750,
+  'fully collected product credit does not count as a second sale');
+await lending.tx({ ...loanPayload, amount: 0.10 });
+await lending.tx({ ...loanPayload, amount: 0.01 });
+const exactLoanReport = await lending.call(`/reports?from=${today}&to=${today}`);
+check(exactLoanReport.loansGiven === 0.11 && exactLoanReport.outstanding === 0.11 && exactLoanReport.netCash === 749.89,
+  'money lent, outstanding and net cash retain exact cent precision');
+await verifyOverview(lending);
+
 if (process.env.TEST_REMINDER_KEY) {
   const reminderOwner = await owner('Friendly reminders');
   const reminderClient = reminderOwner.c;
@@ -515,7 +582,7 @@ if (process.env.TEST_REMINDER_KEY) {
     return (await reminderClient.call('/state')).entries.find(entry => entry.kind === 'Opening' && entry.amount === amount);
   }
   const partial = await reminderDebt(100, 3);
-  await reminderDebt(50, 3);
+  await reminderClient.tx({ kind: 'Loan', amount: 50, date: prior, customerId: recipient, dueDate: day(3), method: 'Cash' });
   await reminderDebt(80, 0);
   const paid = await reminderDebt(70, 0);
   const voided = await reminderDebt(60, 0);

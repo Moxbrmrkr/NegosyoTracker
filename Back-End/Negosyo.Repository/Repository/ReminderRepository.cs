@@ -28,7 +28,7 @@ public class ReminderRepository(AppDb db) : IReminderRepository
             LEFT JOIN tb_email_reminders r ON r.BusinessId = d.BusinessId AND r.CustomerId = d.CustomerId
                 AND r.DueDate = d.DueDate AND r.DaysBeforeDue = CASE WHEN d.DueDate = {0} THEN 0 ELSE 3 END
             WHERE c.EmailRemindersEnabled = 1 AND c.Archived = 0 AND c.Email <> ''
-                AND d.Kind IN ('Debt', 'Opening') AND d.VoidedAt IS NULL AND d.Date <= {0}
+                AND d.Kind IN ('Debt', 'Opening', 'Loan') AND d.VoidedAt IS NULL AND d.Date <= {0}
                 AND (d.DueDate = {0} OR d.DueDate = {1}) AND r.Id IS NULL
                 AND CAST(ROUND(d.Amount * 100, 0) AS {{integerType}}) - COALESCE(paid.PaidCents, 0) > 0
             GROUP BY b.Id, c.Id, b.Name, c.Name, c.Email, d.DueDate

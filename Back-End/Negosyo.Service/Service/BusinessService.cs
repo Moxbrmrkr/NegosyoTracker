@@ -55,6 +55,9 @@ public class BusinessService : IBusinessService
             Summary = new LedgerSummaryViewModel
             {
                 Sales = daily?.Sales ?? 0,
+                SalesReceived = daily?.SalesReceived ?? 0,
+                Collections = daily?.Collections ?? 0,
+                LoansGiven = daily?.LoansGiven ?? 0,
                 Received = daily?.Received ?? 0,
                 Expenses = daily?.Expenses ?? 0,
                 Outstanding = balances.Values.Sum(item => item.Outstanding),

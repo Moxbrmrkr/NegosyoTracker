@@ -69,11 +69,11 @@ export function ReportsPage({
           <>
             <div className="stat-grid">
               <Stat
-                label="Sales"
-                value={report.sales}
+                label="Sales payments received"
+                value={report.salesReceived}
                 icon={ShoppingBag}
                 tone="green"
-                foot="Recorded in selected period"
+                foot="Paid at sale; excludes unpaid utang"
               />
               <Stat
                 label="Money received"
@@ -94,12 +94,12 @@ export function ReportsPage({
                 value={report.netCash}
                 icon={Wallet}
                 tone="purple"
-                foot="Money received − expenses"
+                foot="Money received − expenses − money lent"
               />
             </div>
             <section className="panel">
               <div className="panel-heading">
-                <h2>Cash received vs. expenses</h2>
+                <h2>Money received vs. money out</h2>
                 <span className="muted">
                   {shortDate(range.from)} – {shortDate(range.to)}
                 </span>
@@ -107,6 +107,18 @@ export function ReportsPage({
               <Chart days={report.days} />
             </section>
             <div className="balance-summary">
+              <div>
+                <span>Total product/service sales (paid + credit)</span>
+                <strong>{money(report.sales)}</strong>
+              </div>
+              <div>
+                <span>Utang collections in this period</span>
+                <strong>{money(report.collections)}</strong>
+              </div>
+              <div>
+                <span>Money lent in this period</span>
+                <strong>{money(report.loansGiven)}</strong>
+              </div>
               <div>
                 <span>Outstanding utang as of {shortDate(range.to)}</span>
                 <strong>{money(report.outstanding)}</strong>
@@ -117,9 +129,10 @@ export function ReportsPage({
               </div>
             </div>
             <p className="report-note">
-              Net cash movement is money received minus recorded expenses. It is not your bank
-              balance or accounting profit. Past reports reflect corrections and voids currently in
-              your records.
+              Net cash movement is money received minus recorded expenses and money lent. Loans are
+              not product sales or expenses. Collections include loan principal repayments, which
+              are not sales or profit. This is not your bank balance or accounting profit. Past
+              reports reflect corrections and voids currently in your records.
             </p>
           </>
         )

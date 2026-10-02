@@ -74,9 +74,12 @@ public class ReportService : IReportService
         return new ReportViewModel
         {
             Sales = sales,
+            SalesReceived = activity.Sum(item => item.SalesReceived),
+            Collections = activity.Sum(item => item.Collections),
+            LoansGiven = activity.Sum(item => item.LoansGiven),
             Received = received,
             Expenses = expenses,
-            NetCash = received - expenses,
+            NetCash = received - expenses - activity.Sum(item => item.LoansGiven),
             Outstanding = outstanding,
             Overdue = overdue,
             Days = days

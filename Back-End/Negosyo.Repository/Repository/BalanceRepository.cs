@@ -51,7 +51,7 @@ public class BalanceRepository : IBalanceRepository
             GROUP BY a.DebtId
         ) paid ON paid.DebtId = d.Id
         WHERE d.BusinessId = @businessId AND d.VoidedAt IS NULL
-          AND d.Kind IN ('Debt', 'Opening') AND d.Date <= @asOf
+          AND d.Kind IN ('Debt', 'Opening', 'Loan') AND d.Date <= @asOf
           {(forCustomer ? "AND d.CustomerId = @customerId AND d.Date <= @cutoff" : "")}
         """;
 
@@ -83,11 +83,12 @@ public class BalanceRepository : IBalanceRepository
     public async Task<List<DailyReportViewModel>> GetDailyTotalsAsync(int businessId, DateOnly start, DateOnly end)
     {
         var sql = $"""
-            SELECT Date, Kind, {Sum(Cents("Amount"))} AS AmountCents
+            SELECT Date, CASE WHEN Kind = 'Payment' AND SaleId IS NOT NULL THEN 'SalePayment'
+                             ELSE Kind END AS Kind, {Sum(Cents("Amount"))} AS AmountCents
             FROM tb_entries
             WHERE BusinessId = @businessId AND VoidedAt IS NULL AND Date >= @start AND Date <= @end
-              AND Kind IN ('Sale', 'Payment', 'Expense')
-            GROUP BY Date, Kind
+              AND Kind IN ('Sale', 'Payment', 'Expense', 'Loan')
+            GROUP BY Date, CASE WHEN Kind = 'Payment' AND SaleId IS NOT NULL THEN 'SalePayment' ELSE Kind END
             """;
         var rows = await _dbContext.Database.SqlQueryRaw<DailyTotalRow>(sql,
             Parameter("businessId", businessId), Parameter("start", start.ToString("yyyy-MM-dd")),
@@ -96,7 +97,10 @@ public class BalanceRepository : IBalanceRepository
         {
             Date = group.Key,
             Sales = group.Where(row => row.Kind == "Sale").Sum(row => row.AmountCents) / 100m,
-            Received = group.Where(row => row.Kind == "Payment").Sum(row => row.AmountCents) / 100m,
+            SalesReceived = group.Where(row => row.Kind == "SalePayment").Sum(row => row.AmountCents) / 100m,
+            Collections = group.Where(row => row.Kind == "Payment").Sum(row => row.AmountCents) / 100m,
+            LoansGiven = group.Where(row => row.Kind == "Loan").Sum(row => row.AmountCents) / 100m,
+            Received = group.Where(row => row.Kind is "Payment" or "SalePayment").Sum(row => row.AmountCents) / 100m,
             Expenses = group.Where(row => row.Kind == "Expense").Sum(row => row.AmountCents) / 100m
         }).ToList();
     }

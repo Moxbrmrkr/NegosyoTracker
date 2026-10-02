@@ -37,16 +37,19 @@ export function TransactionFields({
     <>
       {kind === 'Utang' && (
         <>
-          <Field label="What are you recording?">
+          <Field label="What did you give?">
             <select value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="Sale">New credit sale</option>
+              <option value="Sale">Products / services on credit</option>
+              <option value="Loan">Money lent (cash loan)</option>
               <option value="Opening">Existing balance before using the app</option>
             </select>
           </Field>
           <p className="field-help">
             {type === 'Opening'
               ? 'An existing balance increases utang without adding to sales.'
-              : 'A new credit sale records sales and utang together.'}
+              : type === 'Loan'
+                ? 'Money lent increases utang and reduces cash. It does not add to product sales.'
+                : 'Unpaid products increase utang and total product sales, but no money is received yet.'}
           </p>
         </>
       )}
@@ -150,7 +153,12 @@ export function TransactionFields({
               )}
               {debts.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {shortDate(d.dueDate)} · {money(balance(d))}
+                  {d.kind === 'Loan'
+                    ? 'Money lent'
+                    : d.kind === 'Opening'
+                      ? 'Existing balance'
+                      : 'Products / services'}{' '}
+                  · {shortDate(d.dueDate)} · {money(balance(d))}
                 </option>
               ))}
             </select>
@@ -172,11 +180,13 @@ export function TransactionFields({
       )}
       {(kind === 'Expense' ||
         kind === 'Payment' ||
+        type === 'Loan' ||
         (kind === 'Sale' && Number(form.paidNow) > 0)) && (
-        <Field label="Payment method">
+        <Field label={type === 'Loan' ? 'Money given via' : 'Payment method'}>
           <select value={form.method} onChange={(e) => set('method', e.target.value)}>
             <option>Cash</option>
             <option>GCash</option>
+            <option>Bank transfer</option>
           </select>
         </Field>
       )}

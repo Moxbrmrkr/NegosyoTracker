@@ -123,6 +123,25 @@ Enter the administrator password locally. The script is restricted to local `neg
 
 ## Database
 
+### Product credit and money lent
+
+Add utang distinguishes products/services on credit, money lent, and an existing balance.
+Product credit records a sale and its unpaid balance. Money lent records a `Loan` entry:
+it increases outstanding utang and reduces net cash movement, without increasing sales or expenses.
+Both are eligible for payments and opted-in due-date reminders. Cash, GCash and Bank transfer are supported.
+
+The dashboard separates payments received at sale from later utang collections. Reports retain total
+product/service sales (paid + credit) separately from money received, expenses and money lent.
+Net cash movement = money received - expenses - money lent; it is not profit or a bank balance.
+The sales list includes product/service sales with Paid, Partially paid or Unpaid status; cash loans are excluded.
+
+No database migration is needed for the new loan kind. Existing credit-sale records retain their
+original meaning and totals; the app cannot infer whether an old record was really money lent.
+To correct an incorrectly recorded cash loan, review its related payments, void those collections
+first, then void the original sale and re-enter the loan and repayments with their original dates.
+Voids preserve history. Review backups and reports before correcting real records; do not directly
+rewrite historical sale/debt rows. Existing opening balances do not create a new cash outflow.
+
 Optional customer email reminders (3 days before and on the due date) require a schema update
 before deploying, per-customer opt-in, and an external scheduler. They are disabled by default.
 See [email reminder setup](deployment/email-reminders.md) for migration, restricted grants,

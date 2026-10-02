@@ -43,13 +43,20 @@ export function TransactionList({ entries, customer, open, compact = false }) {
                       : e.kind)}
               </strong>
               <span>
-                {e.kind === 'Opening' ? 'Opening balance' : e.kind} · {shortDate(e.date)}
+                {e.kind === 'Opening'
+                  ? 'Opening balance'
+                  : e.kind === 'Loan'
+                    ? 'Money lent'
+                    : e.kind === 'Debt'
+                      ? 'Products on credit'
+                      : e.kind}{' '}
+                · {shortDate(e.date)}
                 {e.method ? ' · ' + e.method : ''}
               </span>
             </span>
             <span className="transaction-amount">
               <strong>
-                {e.kind === 'Expense' ? '−' : ''}
+                {e.kind === 'Expense' || e.kind === 'Loan' ? '−' : ''}
                 {money(e.amount)}
               </strong>
               {e.voidedAt ? (
@@ -60,9 +67,17 @@ export function TransactionList({ entries, customer, open, compact = false }) {
                     ? 'Received'
                     : e.kind === 'Expense'
                       ? 'Paid'
-                      : e.kind === 'Opening'
-                        ? 'Existing balance'
-                        : 'Recorded'}
+                      : e.kind === 'Sale'
+                        ? e.saleOutstanding > 0
+                          ? e.saleOutstanding < e.amount
+                            ? 'Partially paid'
+                            : 'Unpaid'
+                          : 'Paid'
+                        : e.kind === 'Loan'
+                          ? 'Utang created'
+                          : e.kind === 'Opening'
+                            ? 'Existing balance'
+                            : 'Recorded'}
                 </small>
               )}
             </span>

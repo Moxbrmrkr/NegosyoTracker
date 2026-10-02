@@ -20,7 +20,13 @@ export function TransactionDetails({
       <div className="detail-amount">
         {money(entry.amount)}
         <Badge tone={entry.voidedAt ? 'neutral' : 'green'}>
-          {entry.voidedAt ? 'Voided' : entry.kind}
+          {entry.voidedAt
+            ? 'Voided'
+            : entry.kind === 'Loan'
+              ? 'Money lent'
+              : entry.kind === 'Debt'
+                ? 'Products on credit'
+                : entry.kind}
         </Badge>
       </div>
       <dl className="detail-fields">
@@ -40,6 +46,8 @@ export function TransactionDetails({
             <dd>{money(salePayment)}</dd>
             <dt>Credit created</dt>
             <dd>{money(entry.amount - salePayment)}</dd>
+            <dt>Remaining utang</dt>
+            <dd>{money(entry.saleOutstanding)}</dd>
           </>
         )}
         {entry.dueDate && (

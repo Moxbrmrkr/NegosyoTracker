@@ -56,6 +56,15 @@ internal static class TransactionRules
                     debt.DueDate = Due();
                 }
                 break;
+            case "Loan":
+                if (customer == null)
+                    throw new RuleException("Choose a customer for the money lent.");
+                if (request.PaidNow != 0)
+                    throw new RuleException("Record loan repayments separately.");
+                var loan = await AddAsync("Loan", request.Amount);
+                loan.DueDate = Due();
+                loan.Method = Method(request.Method);
+                break;
             case "Opening":
                 if (customer == null)
                     throw new RuleException("Choose a customer.");
@@ -112,14 +121,14 @@ internal static class TransactionRules
         if (e.Kind == "Debt")
             throw new RuleException("Void the original sale to reverse this debt.");
         var related = new List<Entry> { e };
-        if (e.Kind == "Sale" || e.Kind == "Opening")
+        if (e.Kind is "Sale" or "Opening" or "Loan")
         {
-            var debts = e.Kind == "Opening" ? new List<Entry> { e } : await repository.GetSaleDebtsAsync(businessId, id);
+            var debts = e.Kind != "Sale" ? new List<Entry> { e } : await repository.GetSaleDebtsAsync(businessId, id);
             var debtIds = debts
                 .Select(x => x.Id)
                 .ToList();
             if (await repository.HasActiveCollectionsAsync(businessId, debtIds))
-                throw new RuleException("Void subsequent payments before voiding this sale or opening balance.");
+                throw new RuleException("Void subsequent payments before voiding this sale or utang.");
             if (e.Kind == "Sale")
                 related.AddRange(await repository.GetSaleEntriesAsync(businessId, id));
         }

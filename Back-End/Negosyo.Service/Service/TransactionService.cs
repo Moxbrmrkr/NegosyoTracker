@@ -36,7 +36,7 @@ public class TransactionService : ITransactionService
     public async Task<PageViewModel<EntryViewModel>> GetPageAsync(TransactionFilterViewModel filter, ClaimsPrincipal principal)
     {
         PageRules.Validate(filter.Page, filter.PageSize);
-        if (filter.Kind != null && filter.Kind is not ("Sale" or "Expense" or "Payment" or "Opening" or "Debt"))
+        if (filter.Kind != null && filter.Kind is not ("Sale" or "Expense" or "Payment" or "Opening" or "Debt" or "Loan"))
             throw new RuleException("Choose a valid transaction kind.");
         if (filter.Status is not ("All" or "Active" or "Voided"))
             throw new RuleException("Choose a valid record status.");

@@ -39,18 +39,18 @@ export function DashboardPage({
     <>
       <div className="stat-grid">
         <Stat
-          label="Sales today"
-          value={total('Sale')}
+          label="Sales payments received"
+          value={state.summary.salesReceived}
           icon={ShoppingBag}
           tone="green"
-          foot="Includes paid and credit sales"
+          foot="Paid at sale today; excludes unpaid utang"
         />
         <Stat
-          label="Money received"
-          value={total('Payment')}
+          label="Utang collections"
+          value={state.summary.collections}
           icon={ArrowDownLeft}
           tone="blue"
-          foot="Sales payments + collections"
+          foot="Payments against existing utang today"
         />
         <Stat
           label="Expenses paid"
@@ -61,11 +61,21 @@ export function DashboardPage({
         />
         <Stat
           label="Net cash movement"
-          value={total('Payment') - total('Expense')}
+          value={total('Payment') - total('Expense') - state.summary.loansGiven}
           icon={Wallet}
           tone="purple"
-          foot="Money received − expenses"
+          foot="Money received − expenses − money lent"
         />
+      </div>
+      <div className="dashboard-cash-summary">
+        <div>
+          <span>Total money received today</span>
+          <strong>{money(total('Payment'))}</strong>
+        </div>
+        <div>
+          <span>Money lent today</span>
+          <strong>{money(state.summary.loansGiven)}</strong>
+        </div>
       </div>
       <div className="quick-actions">
         <div>
@@ -134,7 +144,7 @@ export function DashboardPage({
         <div className="panel-heading">
           <div>
             <h2>Money at a glance</h2>
-            <p className="muted">Cash received and expenses this month</p>
+            <p className="muted">Money received and money out this month</p>
           </div>
           <button className="text-link" onClick={() => changePage('Reports')}>
             Open reports <ChevronRight size={16} />

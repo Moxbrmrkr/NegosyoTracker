@@ -26,7 +26,7 @@ export function PageHeading({ page, selected, state, open }) {
             : selected
               ? 'Every utang and payment, in one place.'
               : page === 'Sales'
-                ? 'Your sales, whether paid now or collected later.'
+                ? 'Product and service sales, paid or unpaid. Money lent is tracked under utang.'
                 : page === 'Expenses'
                   ? 'Keep an eye on your everyday spending.'
                   : page === 'Customers'

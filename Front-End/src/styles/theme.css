@@ -231,7 +231,7 @@
   background: var(--warning-bg);
   color: var(--warning);
 }
-[data-theme='dark'] :is(.stat-icon.purple, .transaction-icon.opening) {
+[data-theme='dark'] :is(.stat-icon.purple, .transaction-icon.opening, .transaction-icon.loan) {
   background: #383048;
   color: #d2b9ee;
 }

@@ -65,7 +65,13 @@ export function CustomerDetail({ customer, state, open, back }) {
                 {mine.map((d) => (
                   <div key={d.id}>
                     <div>
-                      <strong>{d.kind === 'Opening' ? 'Existing balance' : 'Credit sale'}</strong>
+                      <strong>
+                        {d.kind === 'Opening'
+                          ? 'Existing balance'
+                          : d.kind === 'Loan'
+                            ? 'Money lent'
+                            : 'Products / services on credit'}
+                      </strong>
                       <span>Due {shortDate(d.dueDate)}</span>
                     </div>
                     <Badge

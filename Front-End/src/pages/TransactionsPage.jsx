@@ -71,7 +71,10 @@ export function TransactionsPage({
         <>
           <div className="list-summary">
             <span>{page.data.totalCount} records</span>
-            <strong>{money(page.data.activeTotal)} active total</strong>
+            <strong>
+              {money(page.data.activeTotal)}{' '}
+              {type === 'Sales' ? 'product sales (paid + credit)' : 'active total'}
+            </strong>
           </div>
           <TransactionList entries={page.data.items} customer={customer} open={open} />
         </>

@@ -9,6 +9,7 @@ public class EntryViewModel
     public int? SaleId { get; set; }
     public decimal Amount { get; set; }
     public decimal SalePaid { get; set; }
+    public decimal SaleOutstanding { get; set; }
     public DateOnly Date { get; set; }
     public DateOnly? DueDate { get; set; }
     public string Method { get; set; } = string.Empty;

@@ -49,9 +49,9 @@ public static class Ledger
 
     public static string Method(string method)
     {
-        if (method != "Cash" && method != "GCash")
+        if (method != "Cash" && method != "GCash" && method != "Bank transfer")
         {
-            throw new RuleException("Choose Cash or GCash.");
+            throw new RuleException("Choose Cash, GCash, or Bank transfer.");
         }
 
         return method;

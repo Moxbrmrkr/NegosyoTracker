@@ -40,7 +40,9 @@ public class TransactionRepository : ITransactionRepository
                 VoidReason = item.VoidReason
             })
             .Take(QueryLimits.LedgerEntries + 1).ToListAsync();
-        return QueryLimits.RequireComplete(result, QueryLimits.LedgerEntries);
+        QueryLimits.RequireComplete(result, QueryLimits.LedgerEntries);
+        await PopulateSaleBalancesAsync(businessId, result);
+        return result;
     }
 
     private IQueryable<Entry> Filter(int businessId, TransactionFilterViewModel filter)
@@ -72,6 +74,35 @@ public class TransactionRepository : ITransactionRepository
                     && customer.Name.ToLower().Contains(keyword)));
         }
         return query;
+    }
+
+    private async Task PopulateSaleBalancesAsync(int businessId, List<EntryViewModel> rows)
+    {
+        var saleIds = rows.Where(row => row.Kind == "Sale" && row.VoidedAt == null).Select(row => row.Id).ToList();
+        if (saleIds.Count == 0) return;
+        var debts = _dbContext.Entries.Where(row => row.BusinessId == businessId && row.Kind == "Debt"
+            && row.VoidedAt == null && row.SaleId.HasValue && saleIds.Contains(row.SaleId.Value));
+        // Aggregate rounded integer cents before converting to decimal, including on SQLite.
+        var debtTotals = await debts.GroupBy(row => row.SaleId!.Value)
+            .Select(group => new { Id = group.Key, Cents = group.Sum(row => (long)Math.Round((double)row.Amount * 100)) })
+            .ToDictionaryAsync(row => row.Id, row => row.Cents);
+        var collections = await (from allocation in _dbContext.Allocations
+            join debt in debts on allocation.DebtId equals debt.Id
+            join payment in _dbContext.Entries on allocation.PaymentId equals payment.Id
+            where allocation.BusinessId == businessId && payment.BusinessId == businessId && payment.VoidedAt == null
+            group allocation by debt.SaleId!.Value into grouped
+            select new { Id = grouped.Key, Cents = grouped.Sum(row => (long)Math.Round((double)row.Amount * 100)) })
+            .ToDictionaryAsync(row => row.Id, row => row.Cents);
+        var paidAtSale = await _dbContext.Entries.Where(row => row.BusinessId == businessId && row.Kind == "Payment"
+            && row.VoidedAt == null && row.SaleId.HasValue && saleIds.Contains(row.SaleId.Value))
+            .GroupBy(row => row.SaleId!.Value)
+            .Select(group => new { Id = group.Key, Cents = group.Sum(row => (long)Math.Round((double)row.Amount * 100)) })
+            .ToDictionaryAsync(row => row.Id, row => row.Cents);
+        foreach (var row in rows.Where(row => row.Kind == "Sale"))
+        {
+            row.SalePaid = paidAtSale.GetValueOrDefault(row.Id) / 100m;
+            row.SaleOutstanding = (debtTotals.GetValueOrDefault(row.Id) - collections.GetValueOrDefault(row.Id)) / 100m;
+        }
     }
 
     private async Task<decimal> SumAmountsAsync(IQueryable<Entry> query)
@@ -106,6 +137,7 @@ public class TransactionRepository : ITransactionRepository
                 VoidReason = item.VoidReason
             })
             .Take(filter.PageSize).ToListAsync();
+        await PopulateSaleBalancesAsync(businessId, rows);
         return new PageViewModel<EntryViewModel>
         {
             Items = rows,
@@ -119,7 +151,7 @@ public class TransactionRepository : ITransactionRepository
 
     public async Task<List<EntryViewModel>> GetRecentAsync(int businessId)
     {
-        return await _dbContext.Entries.AsNoTracking()
+        var rows = await _dbContext.Entries.AsNoTracking()
             .Where(item => item.BusinessId == businessId && item.Kind != "Debt" && item.VoidedAt == null)
             .OrderByDescending(item => item.Date).ThenByDescending(item => item.Id)
             .Select(item => new EntryViewModel
@@ -140,6 +172,8 @@ public class TransactionRepository : ITransactionRepository
                 VoidReason = item.VoidReason
             })
             .Take(6).ToListAsync();
+        await PopulateSaleBalancesAsync(businessId, rows);
+        return rows;
     }
 
     public async Task<EntryViewModel?> GetDetailsAsync(int businessId, int id)
@@ -163,9 +197,7 @@ public class TransactionRepository : ITransactionRepository
                 VoidReason = item.VoidReason
             })
             .SingleOrDefaultAsync();
-        if (row != null && row.Kind == "Sale")
-            row.SalePaid = await SumAmountsAsync(_dbContext.Entries.Where(item => item.BusinessId == businessId
-                && item.SaleId == id && item.Kind == "Payment" && item.VoidedAt == null));
+        if (row != null) await PopulateSaleBalancesAsync(businessId, [row]);
         return row;
     }
 
