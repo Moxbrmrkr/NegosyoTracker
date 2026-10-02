@@ -42,7 +42,9 @@ Copy the value of `DataProtection__CertificateBase64` from this **private local 
 
 Use `deployment/.env.example` as the list of environment settings. Replace every placeholder in the dashboard. Set `PublicOrigin` to the exact `https://...onrender.com` URL and `AllowedHosts` to its hostname. Keep `ASPNETCORE_ENVIRONMENT=Production` and leave `Database__Initialize` unset. Development-only local configuration is never loaded in Production.
 
-Confirm Render's immediate reverse-proxy address or network for this service before setting `Security__KnownProxies__0` (single IP) or `Security__KnownNetworks__0` (CIDR). The template uses a CIDR; switch it to a single IP when appropriate. Ask Render support if no stable trusted range is documented. Do not use public outbound IP ranges as inbound proxy ranges, `0.0.0.0/0`, or `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`. The current forwarded-header limit is one trusted hop. If the provider uses additional hops, resolve the documented chain before exposing the beta. This protects HTTPS detection and IP-based rate limits.
+For this Render beta, set `Security__ProxyMode=RenderEdge`. Render handles public HTTPS and redirects HTTP at its edge; the container receives HTTP. This mode requires Render's runtime markers (`RENDER=true`, `RENDER_SERVICE_TYPE=web`) and a PublicOrigin hostname matching `RENDER_EXTERNAL_HOSTNAME`. Render supplies these markers automatically; do not set them yourself. Keep the beta on its assigned onrender.com hostname. See [Render's TLS contract](https://render.com/tutorials/web-service-vs-static-site/web-services) and [runtime variables](https://render.com/docs/environment-variables).
+
+RenderEdge ignores all forwarded headers. It uses the platform's HTTPS contract for secure cookies and CSRF, and a shared service-wide anonymous request/authentication budget instead of claiming to know the real client IP. Signed-in account budgets remain separate. The default authentication budget of 15 requests per minute is shared among beta users; busy tests can receive 429 responses. This conservative beta mode prevents forged IP headers and changing edge peers from bypassing the anonymous budget. Remove KnownProxies/KnownNetworks settings when using it. For another provider or future client-IP handling, use separately verified trusted proxies; do not enable trust-all forwarding or guess a CIDR. Review this shared-budget limitation before increasing tester numbers.
 
 Set the health check to `/api/health`. Render terminates HTTPS and forwards HTTP to the container on port 8080. Deploy manually once configuration and schema are ready. Startup checks the schema and verifies encrypted key storage before accepting requests. Missing settings cause startup to fail rather than serving a partially configured app.
 
@@ -52,7 +54,7 @@ Set the health check to `/api/health`. Render terminates HTTPS and forwards HTTP
 - Public `/api/health` returns healthy over HTTPS with no redirect loop.
 - A new fictional account receives a verification email and signs in only after confirmation.
 - Password reset works, invalidates earlier sessions, and cannot be replayed.
-- Secure cookies, CSRF protection and 429 responses work through the hosted proxy; forged forwarded headers do not bypass the limits.
+- Secure cookies, CSRF protection and 429 responses work through Render; forged forwarded headers do not bypass the shared anonymous budget or account limits.
 - Sign-in and an outstanding verification/reset link still work after a redeploy with the same key certificate.
 - Two accounts cannot access each other's customers, transactions, balances or exports.
 - Add sale, expense, debt, payment and void operations produce correct balances on mobile.

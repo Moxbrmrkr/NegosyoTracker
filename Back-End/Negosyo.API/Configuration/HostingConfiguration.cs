@@ -40,7 +40,18 @@ public static class HostingConfiguration
 
         if (config["DataProtection:Storage"] != "Database")
             throw new InvalidOperationException("Hosted beta authentication keys must use Database storage.");
-        if (!(config.GetSection("Security:KnownProxies").Get<string[]>() ?? []).Any(value => !string.IsNullOrWhiteSpace(value))
+        var renderEdge = config["Security:ProxyMode"] == "RenderEdge";
+        if (renderEdge)
+        {
+            if (config["RENDER"] != "true" || config["RENDER_SERVICE_TYPE"] != "web"
+                || !string.Equals(origin.Host, config["RENDER_EXTERNAL_HOSTNAME"], StringComparison.OrdinalIgnoreCase)
+                || !origin.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("RenderEdge mode requires a Render web service and its exact public onrender.com hostname.");
+            if ((config.GetSection("Security:KnownProxies").Get<string[]>() ?? []).Length > 0
+                || (config.GetSection("Security:KnownNetworks").Get<string[]>() ?? []).Length > 0)
+                throw new InvalidOperationException("RenderEdge mode ignores forwarded headers; remove KnownProxies and KnownNetworks settings.");
+        }
+        else if (!(config.GetSection("Security:KnownProxies").Get<string[]>() ?? []).Any(value => !string.IsNullOrWhiteSpace(value))
             && !(config.GetSection("Security:KnownNetworks").Get<string[]>() ?? []).Any(value => !string.IsNullOrWhiteSpace(value)))
             throw new InvalidOperationException("Configure the hosting reverse proxy's trusted IP address or CIDR before starting.");
         builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);

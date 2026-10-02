@@ -81,7 +81,8 @@ public static class ApiSecurityConfiguration
         });
     }
 
-    private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    public static string Address(HttpContext context) => context.Items["Negosyo.RenderEdge"] is true
+        ? "render-edge-shared" : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     private static string Caller(HttpContext context) => context.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id
         ? "user:" + id : "ip:" + Address(context);
     private static RateLimitPartition<string> ApiPartition(HttpContext context, string key, int limit) =>

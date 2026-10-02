@@ -9,13 +9,21 @@ public static class RequestPipeline
     {
         var trustedProxies = app.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? [];
         var trustedNetworks = app.Configuration.GetSection("Security:KnownNetworks").Get<string[]>() ?? [];
-        if (trustedProxies.Length > 0 || trustedNetworks.Length > 0)
+        var renderEdge = app.Configuration["Security:ProxyMode"] == "RenderEdge";
+        if (renderEdge)
+        {
+            if (app.Environment.IsDevelopment())
+                throw new InvalidOperationException("RenderEdge mode cannot run on a development server.");
+            app.Use(ApplyRenderEdge);
+        }
+        else if (trustedProxies.Length > 0 || trustedNetworks.Length > 0)
             app.UseForwardedHeaders();
 
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
-            app.UseHttpsRedirection();
+            if (!renderEdge)
+                app.UseHttpsRedirection();
         }
         app.Use(async (context, next) =>
         {
@@ -86,5 +94,14 @@ public static class RequestPipeline
             await next();
         });
 
+    }
+
+    public static Task ApplyRenderEdge(HttpContext context, RequestDelegate next)
+    {
+        // Render redirects public HTTP to HTTPS and terminates TLS before this hop.
+        // Do not read any client-supplied forwarding headers or claim a real client IP.
+        context.Request.Scheme = "https";
+        context.Items["Negosyo.RenderEdge"] = true;
+        return next(context);
     }
 }

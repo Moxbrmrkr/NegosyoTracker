@@ -91,6 +91,38 @@ try
     }
     Builder(values).ValidateHosting();
     Check(true, "Complete production settings pass validation");
+    var renderSettings = new Dictionary<string, string?>(values)
+    {
+        ["Security:ProxyMode"] = "RenderEdge",
+        ["RENDER"] = "true",
+        ["RENDER_SERVICE_TYPE"] = "web",
+        ["RENDER_EXTERNAL_HOSTNAME"] = "beta.onrender.com",
+        ["PublicOrigin"] = "https://beta.onrender.com",
+        ["AllowedHosts"] = "beta.onrender.com"
+    };
+    renderSettings.Remove("Security:KnownNetworks:0");
+    Builder(renderSettings).ValidateHosting();
+    Check(true, "Render edge mode accepts a matching Render web service without guessed proxy ranges");
+    foreach (var invalid in new[] { ("RENDER", "false"), ("RENDER_SERVICE_TYPE", "pserv"),
+        ("RENDER_EXTERNAL_HOSTNAME", "other.onrender.com"), ("Security:KnownNetworks:0", "10.0.0.0/8") })
+    {
+        var changed = new Dictionary<string, string?>(renderSettings) { [invalid.Item1] = invalid.Item2 };
+        try
+        { Builder(changed).ValidateHosting(); throw new Exception("Expected Render mode rejection"); }
+        catch (InvalidOperationException) { Check(true, "Render mode rejects invalid " + invalid.Item1); }
+    }
+    var edgeRequest = new DefaultHttpContext();
+    edgeRequest.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.10");
+    edgeRequest.Request.Headers["X-Forwarded-For"] = "203.0.113.20";
+    edgeRequest.Request.Headers["X-Forwarded-Proto"] = "http";
+    await Negosyo.API.Middleware.RequestPipeline.ApplyRenderEdge(edgeRequest, _ => Task.CompletedTask);
+    Check(edgeRequest.Request.IsHttps && edgeRequest.Connection.RemoteIpAddress!.ToString() == "192.0.2.10",
+        "Render edge scheme uses the platform TLS contract and does not trust forwarded client headers");
+    var edgeBudget = ApiSecurityConfiguration.Address(edgeRequest);
+    edgeRequest.Request.Headers["X-Forwarded-For"] = "198.51.100.20";
+    edgeRequest.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.11");
+    Check(edgeBudget == "render-edge-shared" && ApiSecurityConfiguration.Address(edgeRequest) == edgeBudget,
+        "Changing forwarded headers or edge peers cannot bypass the shared anonymous request budget");
     var proxyBuilder = Builder(values);
     proxyBuilder.AddApiProtection();
     using (var provider = proxyBuilder.Services.BuildServiceProvider())

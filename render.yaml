@@ -35,5 +35,5 @@ services:
         value: NegosyoTracker.Beta.v1
       - key: DataProtection__CertificateBase64
         sync: false
-      - key: Security__KnownNetworks__0
-        sync: false
+      - key: Security__ProxyMode
+        value: RenderEdge
