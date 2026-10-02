@@ -2,6 +2,14 @@
 
 React frontend and ASP.NET Core 8 API with Entity Framework Core and MySQL. The app records sales, expenses, customer utang, payments, reports and activity history. Cash and GCash are recorded payment methods; no payment processing is integrated.
 
+## Install on your phone
+
+After deploying, open the app's root URL in Safari on iPhone and choose **Share → Add to Home Screen** (enable **Open as Web App** if shown). On Android, open it in Chrome and choose **Add to Home screen / Install app**. The app uses the existing N logo and opens in a standalone window. Browser and OS versions determine the available installation controls.
+
+Transactions and records still require internet access. The service worker stores only a public offline notice; it does not cache business records, account tokens, app pages, or pending writes. Code updates load from the server when online. Render's free-service wake-up delay still applies. Open the site online once to register the production-only worker before testing its offline notice.
+
+Run `node tests/pwa.mjs` to check the manifest, icon sizes, offline fallback, and exclusion of API traffic from the service worker. Test actual installation, login, transactions, and a return visit after redeploy on both iPhone and Android before inviting more users.
+
 ## Project structure
 
 Open `NegosyoApp.sln` in Visual Studio and set `Negosyo.API` as the startup project. Open `Front-End` in VS Code for the React app.
