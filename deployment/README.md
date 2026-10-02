@@ -40,7 +40,15 @@ Copy the value of `DataProtection__CertificateBase64` from this **private local 
 
 ## 4. Configure and start Render
 
-Use `deployment/.env.example` as the list of environment settings. Replace every placeholder in the dashboard. Set `PublicOrigin` to the exact `https://...onrender.com` URL and `AllowedHosts` to its hostname. Keep `ASPNETCORE_ENVIRONMENT=Production` and leave `Database__Initialize` unset. Development-only local configuration is never loaded in Production.
+Keep non-secret defaults such as logging and request limits in `Back-End/Negosyo.API/appsettings.json`. Environment variables override matching JSON settings: `ConnectionStrings__Default` maps to `ConnectionStrings:Default`. Production secrets belong in Render, not committed JSON.
+
+Copy `deployment/.env.example` to the ignored private file `deployment/.env`. Fill every placeholder using the service's current Render settings, preserving the existing encryption certificate and application name. The connection string is quoted because it contains spaces. Keep this file private and store a secure backup. The example contains placeholders only and can be committed.
+
+In Render, open the service's **Environment** page, choose **Edit**, then **Add from .env** to bulk-import the private file's contents. Review the values and duplicate keys before saving. Choose **Save and deploy** to apply environment changes to the existing build, or **Save, rebuild, and deploy** if a rebuild is needed. See [Render's .env import instructions](https://render.com/docs/configure-environment-variables).
+
+Editing the local `.env` does not change Render, and pushing code does not upload this ignored file. Re-import changed variables into Render and save/deploy them. The application does not need a dotenv loader: Render imports the file into environment variables that ASP.NET already reads. The Aiven CA remains a separate Render secret file named `aiven-ca.pem`; do not remove it when importing variables.
+
+Set `PublicOrigin` to the exact `https://...onrender.com` URL and `AllowedHosts` to its hostname. Keep `ASPNETCORE_ENVIRONMENT=Production` and leave `Database__Initialize` unset. Development-only local configuration is never loaded in Production.
 
 For this Render beta, set `Security__ProxyMode=RenderEdge`. Render handles public HTTPS and redirects HTTP at its edge; the container receives HTTP. This mode requires Render's runtime markers (`RENDER=true`, `RENDER_SERVICE_TYPE=web`) and a PublicOrigin hostname matching `RENDER_EXTERNAL_HOSTNAME`. Render supplies these markers automatically; do not set them yourself. Keep the beta on its assigned onrender.com hostname. See [Render's TLS contract](https://render.com/tutorials/web-service-vs-static-site/web-services) and [runtime variables](https://render.com/docs/environment-variables).
 
