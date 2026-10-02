@@ -29,6 +29,13 @@ public static class ApiSecurityConfiguration
             // No proxy is trusted unless the operator explicitly configures its address.
             foreach (var address in builder.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? [])
                 options.KnownProxies.Add(IPAddress.Parse(address));
+            foreach (var cidr in builder.Configuration.GetSection("Security:KnownNetworks").Get<string[]>() ?? [])
+            {
+                var network = System.Net.IPNetwork.Parse(cidr);
+                if (network.PrefixLength == 0)
+                    throw new InvalidOperationException("Do not trust all networks for forwarded headers.");
+                options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(network.BaseAddress, network.PrefixLength));
+            }
         });
 
         int Limit(string name, int fallback)

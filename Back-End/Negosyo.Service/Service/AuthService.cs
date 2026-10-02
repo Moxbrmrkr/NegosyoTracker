@@ -51,7 +51,7 @@ public class AuthService : IAuthService
         await tx.CommitAsync();
         return new MessageViewModel
         {
-            Message = "Check your email to verify your account. Local development mail is saved in Back-End/Negosyo.API/dev-mail."
+            Message = "Check your email to verify your account."
         };
     }
 

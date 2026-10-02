@@ -19,7 +19,8 @@ RUN dotnet publish Back-End/Negosyo.API/Negosyo.API.csproj --no-restore -c Relea
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=backend /app ./
-ENV ASPNETCORE_URLS=https://+:8443
-EXPOSE 8443
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Negosyo.API.dll"]

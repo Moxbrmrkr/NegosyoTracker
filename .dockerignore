@@ -6,6 +6,13 @@
 **/.runtime
 **/backups
 **/.env
+.git/
+**/.env.*
+!**/.env.example
+**/*.pfx
+**/*.p12
+**/*.key
+**/wwwroot
 
 .vs/
 *.user

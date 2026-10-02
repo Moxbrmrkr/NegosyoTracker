@@ -1,8 +1,16 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
+
+if (args.Length == 2 && args[0] == "--create-key-certificate")
+{
+    HostingConfiguration.CreateKeyCertificate(args[1]);
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Configuration.AddJsonFile(".runtime/mysql.local.json", optional: true)
-    .AddEnvironmentVariables().AddCommandLine(args);
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddJsonFile(".runtime/mysql.local.json", optional: true);
+builder.Configuration.AddEnvironmentVariables().AddCommandLine(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 var useSqlite = builder.AddNegosyoServices();
@@ -65,6 +73,9 @@ using (var scope = app.Services.CreateScope())
             throw new InvalidOperationException("The database uses earlier domain IDs. Restore a current backup or apply a reviewed schema migration before restarting.");
     }
 }
+
+if (builder.Configuration["DataProtection:Storage"] == "Database")
+    app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("startup-check").Protect("ready");
 
 app.UseNegosyoRequestPipeline();
 app.MapControllers();

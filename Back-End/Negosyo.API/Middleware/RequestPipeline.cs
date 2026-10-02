@@ -8,7 +8,8 @@ public static class RequestPipeline
     public static void UseNegosyoRequestPipeline(this WebApplication app)
     {
         var trustedProxies = app.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? [];
-        if (trustedProxies.Length > 0)
+        var trustedNetworks = app.Configuration.GetSection("Security:KnownNetworks").Get<string[]>() ?? [];
+        if (trustedProxies.Length > 0 || trustedNetworks.Length > 0)
             app.UseForwardedHeaders();
 
         if (!app.Environment.IsDevelopment())

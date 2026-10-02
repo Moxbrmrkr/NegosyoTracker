@@ -8,6 +8,7 @@ public static class ServiceConfiguration
 {
     public static bool AddNegosyoServices(this WebApplicationBuilder builder)
     {
+        builder.ValidateHosting();
         var useSqlite = builder.Configuration["Database:Provider"] == "Sqlite";
         if (useSqlite && !builder.Environment.IsDevelopment())
         {
@@ -56,6 +57,8 @@ public static class ServiceConfiguration
         ConfigureAccounts(builder);
         ConfigureRequestSecurity(builder);
         builder.Services.AddScoped<IMailService, MailService>();
+        builder.Services.AddHttpClient("TransactionalMail", client => client.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         return useSqlite;
     }
 
@@ -114,12 +117,7 @@ public static class ServiceConfiguration
                 : CookieSecurePolicy.Always;
         });
 
-        var keyDirectory = new DirectoryInfo(
-            Path.Combine(builder.Environment.ContentRootPath, ".runtime", "keys"));
-
-        builder.Services.AddDataProtection()
-            .PersistKeysToFileSystem(keyDirectory)
-            .SetApplicationName("NegosyoTracker.IdentityInt.v1");
+        builder.AddPersistentKeys();
 
         builder.AddApiProtection();
     }
