@@ -38,7 +38,7 @@ export function PageHeading({ page, selected, state, open }) {
                         : 'A record of changes made to your business.'}
         </p>
       </div>
-      {['Sales', 'Expenses', 'Customers'].includes(page) && (
+      {['Sales', 'Expenses', 'Customers'].includes(page) && !selected && (
         <Button
           kind="primary"
           icon={Plus}
@@ -48,10 +48,7 @@ export function PageHeading({ page, selected, state, open }) {
                 ? 'Sale'
                 : page === 'Expenses'
                   ? 'Expense'
-                  : selected
-                    ? 'Payment'
-                    : 'Customer',
-              { customerId: selected?.id },
+                  : 'Customer',
             )
           }
         >
@@ -59,9 +56,7 @@ export function PageHeading({ page, selected, state, open }) {
             ? 'Add sale'
             : page === 'Expenses'
               ? 'Add expense'
-              : selected
-                ? 'Record payment'
-                : 'Add customer'}
+              : 'Add customer'}
         </Button>
       )}
     </div>

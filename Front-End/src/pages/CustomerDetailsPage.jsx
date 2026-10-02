@@ -83,6 +83,7 @@ export function CustomerDetail({ customer, state, open, back }) {
                     {balance(d) > 0 && !customer.archived && (
                       <button
                         className="text-link"
+                        aria-label={`Pay this balance of ${money(balance(d))}, due ${shortDate(d.dueDate)}`}
                         onClick={() =>
                           open('Payment', {
                             customerId: customer.id,
@@ -90,7 +91,7 @@ export function CustomerDetail({ customer, state, open, back }) {
                           })
                         }
                       >
-                        Pay
+                        Pay this balance
                       </button>
                     )}
                   </div>
@@ -99,7 +100,7 @@ export function CustomerDetail({ customer, state, open, back }) {
             ) : (
               <Empty
                 title="No utang recorded"
-                text="Credit sales and existing balances will appear here."
+                text="Unpaid products, money lent and existing balances will appear here."
               />
             ))}
           <Pagination
