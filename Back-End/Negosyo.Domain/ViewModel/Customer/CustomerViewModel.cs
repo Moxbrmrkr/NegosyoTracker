@@ -13,4 +13,5 @@ public class CustomerViewModel
     public string? Notes { get; set; }
 
     public bool Archived { get; set; } = false;
+    public bool EmailRemindersEnabled { get; set; }
 }

@@ -89,7 +89,8 @@ public static class RequestPipeline
                 await context.Response.WriteAsJsonAsync(new ErrorViewModel { Error = "Request is too large. Maximum size is 64 KB." });
                 return;
             }
-            if (context.Request.Path.StartsWithSegments("/api") && context.Request.Method is "POST" or "PUT" or "DELETE" or "PATCH")
+            if (context.Request.Path.StartsWithSegments("/api") && (context.Request.Method is "POST" or "PUT" or "DELETE" or "PATCH")
+                && context.GetEndpoint()?.Metadata.GetMetadata<Negosyo.API.Controllers.DueReminderJobAttribute>() == null)
                 await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context);
             await next();
         });

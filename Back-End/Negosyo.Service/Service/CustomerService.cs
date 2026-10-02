@@ -93,6 +93,9 @@ public class CustomerService : ICustomerService
         if (customer.Email != "" && !System.Net.Mail.MailAddress.TryCreate(customer.Email, out _))
             throw new RuleException("Enter a valid email address.");
         customer.Notes = Ledger.Text(request.Notes);
+        if (request.EmailRemindersEnabled && customer.Email == "")
+            throw new RuleException("Provide the customer's email address before enabling reminders.");
+        customer.EmailRemindersEnabled = request.EmailRemindersEnabled;
         customer.Archived = request.Archived;
     }
 

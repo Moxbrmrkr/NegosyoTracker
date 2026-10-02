@@ -123,6 +123,11 @@ Enter the administrator password locally. The script is restricted to local `neg
 
 ## Database
 
+Optional customer email reminders (3 days before and on the due date) require a schema update
+before deploying, per-customer opt-in, and an external scheduler. They are disabled by default.
+See [email reminder setup](deployment/email-reminders.md) for migration, restricted grants,
+secret configuration, local testing and delivery-review limitations.
+
 | Table | Purpose |
 | --- | --- |
 | `tb_businesses` | Business settings |

@@ -11,15 +11,20 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Owner, M
     public DbSet<Allocation> Allocations => Set<Allocation>();
     public DbSet<Audit> Audits => Set<Audit>();
     public DbSet<Submission> Submissions => Set<Submission>();
+    public DbSet<EmailReminder> EmailReminders => Set<EmailReminder>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
         b.Entity<Business>().ToTable("tb_businesses");
         b.Entity<Customer>().ToTable("tb_customers");
+        b.Entity<Customer>().Property(x => x.EmailRemindersEnabled).HasDefaultValue(false);
         b.Entity<Entry>().ToTable("tb_entries");
         b.Entity<Allocation>().ToTable("tb_allocations");
         b.Entity<Audit>().ToTable("tb_audits");
         b.Entity<Submission>().ToTable("tb_submissions");
+        b.Entity<EmailReminder>().ToTable("tb_email_reminders");
+        b.Entity<EmailReminder>().Property(x => x.Id).ValueGeneratedOnAdd();
+        b.Entity<EmailReminder>().HasIndex(x => new { x.BusinessId, x.CustomerId, x.DueDate, x.DaysBeforeDue }).IsUnique().HasDatabaseName("UX_email_reminders_due_milestone");
         b.Entity<Owner>().ToTable("tb_users");
         b.Entity<Microsoft.AspNetCore.Identity.IdentityRole<int>>().ToTable("tb_roles");
         b.Entity<Microsoft.AspNetCore.Identity.IdentityUserClaim<int>>().ToTable("tb_user_claims");

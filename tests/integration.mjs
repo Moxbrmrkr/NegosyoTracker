@@ -496,6 +496,65 @@ check(true, 'all new page endpoints validate page bounds and filters');
 await verifyOverview(c);
 check(true, 'overview remains accurate after paginated search fixtures and corrections');
 
+if (process.env.TEST_REMINDER_KEY) {
+  const reminderOwner = await owner('Friendly reminders');
+  const reminderClient = reminderOwner.c;
+  const targetEmail = `customer-${randomUUID()}@example.test`;
+  await reminderClient.call('/customers', { name: 'Missing address', emailRemindersEnabled: true }, 'POST', null, 400);
+  const recipient = (await reminderClient.call('/customers', {
+    name: 'Reminder recipient', email: targetEmail, emailRemindersEnabled: true,
+  })).id;
+  const disabled = (await reminderClient.call('/customers', { name: 'No consent', email: targetEmail })).id;
+  const day = offset => {
+    const value = new Date(today + 'T12:00:00Z');
+    value.setUTCDate(value.getUTCDate() + offset);
+    return value.toISOString().slice(0, 10);
+  };
+  async function reminderDebt(amount, offset, id = recipient) {
+    await reminderClient.tx({ kind: 'Opening', amount, date: prior, customerId: id, dueDate: day(offset) });
+    return (await reminderClient.call('/state')).entries.find(entry => entry.kind === 'Opening' && entry.amount === amount);
+  }
+  const partial = await reminderDebt(100, 3);
+  await reminderDebt(50, 3);
+  await reminderDebt(80, 0);
+  const paid = await reminderDebt(70, 0);
+  const voided = await reminderDebt(60, 0);
+  await reminderDebt(90, 2);
+  await reminderDebt(110, -1);
+  await reminderDebt(120, 3, disabled);
+  await reminderClient.tx({ kind: 'Payment', amount: 25, date: today, customerId: recipient, debtId: partial.id, method: 'Cash' });
+  await reminderClient.tx({ kind: 'Payment', amount: 70, date: today, customerId: recipient, debtId: paid.id, method: 'Cash' });
+  await reminderClient.call(`/transactions/${voided.id}/void`, { reason: 'Incorrect fixture' });
+  const list = (await reminderClient.call('/customers')).items;
+  check(list.find(item => item.id === recipient).emailRemindersEnabled &&
+    !list.find(item => item.id === disabled).emailRemindersEnabled,
+    'reminder consent is persisted per customer and defaults off');
+  const job = key => fetch(origin + '/api/jobs/due-reminders', {
+    method: 'POST', headers: key ? { 'X-Reminder-Key': key } : {},
+  });
+  check((await job()).status === 401 && (await job('wrong-secret')).status === 401,
+    'reminder jobs require a separate secret and reject anonymous browser requests');
+  const firstJob = await job(process.env.TEST_REMINDER_KEY);
+  assert.equal(firstJob.status, 200, await firstJob.clone().text());
+  check((await firstJob.json()).sent === 2, 'due today and three-day reminders send once per customer and due date');
+  const reminders = [];
+  for (const file of await readdir(mailDir)) {
+    const body = await readFile(resolve(mailDir, file), 'utf8');
+    if (body.includes('To: ' + targetEmail) && body.includes('Subject: Payment reminder')) reminders.push(body);
+  }
+  check(reminders.length === 2 && reminders.some(body => body.includes('PHP 125.00') && body.includes('due in 3 days')) &&
+    reminders.some(body => body.includes('PHP 80.00') && body.includes('due today')),
+    'reminders aggregate partial balances and exclude paid, voided, overdue, other dates and non-consenting customers');
+  const concurrent = await Promise.all([job(process.env.TEST_REMINDER_KEY), job(process.env.TEST_REMINDER_KEY)]);
+  const responses = await Promise.all(concurrent.map(async response => ({ status: response.status, body: await response.json() })));
+  check(responses.every(result => result.status === 409 || (result.status === 200 && result.body.sent === 0)),
+    'repeated and overlapping reminder jobs do not resend completed milestones');
+  await reminderClient.call(`/customers/${recipient}`, { name: 'Reminder recipient', email: targetEmail, emailRemindersEnabled: false }, 'PUT');
+  await reminderDebt(15, 0);
+  check((await (await job(process.env.TEST_REMINDER_KEY)).json()).sent === 0,
+    'turning reminders off prevents further sends');
+}
+
 if (process.env.PREVIEW_LOGIN_FILE)
   await writeFile(
     process.env.PREVIEW_LOGIN_FILE,

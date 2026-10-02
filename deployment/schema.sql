@@ -25,6 +25,7 @@ CREATE TABLE `tb_businesses` (
 CREATE TABLE `tb_customers` (
     `Id` int NOT NULL AUTO_INCREMENT,
     `BusinessId` int NOT NULL,
+    `EmailRemindersEnabled` tinyint(1) NOT NULL DEFAULT 0,
     `Name` varchar(256) CHARACTER SET utf8mb4 NOT NULL,
     `Phone` varchar(256) CHARACTER SET utf8mb4 NOT NULL,
     `Email` varchar(256) CHARACTER SET utf8mb4 NOT NULL,
@@ -72,6 +73,20 @@ CREATE TABLE `tb_users` (
     CONSTRAINT `PK_tb_users` PRIMARY KEY (`Id`)
 ) CHARACTER SET=utf8mb4;
 
+
+CREATE TABLE `tb_email_reminders` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `BusinessId` int NOT NULL,
+    `CustomerId` int NOT NULL,
+    `DueDate` date NOT NULL,
+    `DaysBeforeDue` int NOT NULL,
+    `Status` varchar(256) CHARACTER SET utf8mb4 NOT NULL,
+    `AttemptedAt` datetime(6) NOT NULL,
+    `SentAt` datetime(6) NULL,
+    CONSTRAINT `PK_tb_email_reminders` PRIMARY KEY (`Id`),
+    UNIQUE KEY `UX_email_reminders_due_milestone`
+        (`BusinessId`, `CustomerId`, `DueDate`, `DaysBeforeDue`)
+) CHARACTER SET=utf8mb4;
 
 CREATE TABLE `tb_entries` (
     `Id` int NOT NULL AUTO_INCREMENT,

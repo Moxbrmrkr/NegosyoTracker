@@ -9,4 +9,5 @@ public class Customer
     public string Email { get; set; } = "";
     public string Notes { get; set; } = "";
     public bool Archived { get; set; }
+    public bool EmailRemindersEnabled { get; set; }
 }

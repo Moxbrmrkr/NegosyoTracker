@@ -34,6 +34,14 @@ var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Diction
     ["Mail:ApiSecret"] = "test-secret"
 }).Build();
 var handler = new FakeHandler();
+var reminderTemplate = DueReminderEmail.Create(new Negosyo.Domain.ViewModel.DueReminderViewModel
+{
+    BusinessName = "Store <script>alert(1)</script>", CustomerName = "Ana & Ben", BalanceCents = 12550,
+    DueDate = new DateOnly(2026, 10, 5), DaysBeforeDue = 3
+});
+Check(reminderTemplate.Text.Contains("PHP 125.50") && reminderTemplate.Text.Contains("due in 3 days")
+    && reminderTemplate.Html.Contains("&lt;script&gt;") && !reminderTemplate.Html.Contains("<script>")
+    && reminderTemplate.Html.Contains("Ana &amp; Ben"), "Reminder template escapes customer/business names and includes exact balance and timing");
 var mail = new MailService(configuration, new TestEnvironment(), new FakeFactory(handler));
 var previewDirectory = Environment.GetEnvironmentVariable("TEST_EMAIL_PREVIEW_DIRECTORY");
 foreach (var action in new[] { "verify", "reset" })
@@ -219,6 +227,7 @@ try
     }
 }
 finally { File.Delete(certificatePath); }
+await ReminderChecks.Run(Check);
 Console.WriteLine($"Completed {checks} hosting checks. MySQL persistence and real email delivery require the hosted smoke checks.");
 
 sealed class FakeHandler : HttpMessageHandler

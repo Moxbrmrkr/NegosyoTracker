@@ -79,6 +79,42 @@
 }
 
 /* Keep a visible date label and icon even when mobile browsers hide native date chrome. */
+.password-input {
+  display: block;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+:root .password-input input {
+  width: 100%;
+  padding-right: 52px;
+}
+.password-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--green);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.password-toggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
 .date-input {
   position: relative;
   display: block;

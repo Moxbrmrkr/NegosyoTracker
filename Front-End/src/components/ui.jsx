@@ -1,5 +1,5 @@
-import React from 'react';
-import { CalendarDays, Receipt } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { CalendarDays, Eye, EyeOff, Receipt } from 'lucide-react';
 
 export function Icon({ icon: I, ...props }) {
   return <I size={20} strokeWidth={1.8} {...props} />;
@@ -31,7 +31,39 @@ export function DateInput({ value = '', placeholder = 'Select date', ...props })
     </span>
   );
 }
+export function PasswordInput(props) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="password-input">
+      <input {...props} type={visible ? 'text' : 'password'} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-controls={props.id}
+        aria-pressed={visible}
+        disabled={props.disabled}
+        onClick={() => setVisible((current) => !current)}
+      >
+        {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+      </button>
+    </span>
+  );
+}
+
 export function Field({ label, children, ...props }) {
+  const generatedId = useId();
+  if (!children && props.type === 'password') {
+    const id = props.id || generatedId;
+    return (
+      <div className="field">
+        <span>
+          <label htmlFor={id}>{label}</label>
+        </span>
+        <PasswordInput {...props} id={id} />
+      </div>
+    );
+  }
   return (
     <label className="field">
       <span>{label}</span>

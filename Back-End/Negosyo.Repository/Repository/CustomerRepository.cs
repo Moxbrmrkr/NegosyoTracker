@@ -24,6 +24,7 @@ public class CustomerRepository : ICustomerRepository
                 Name = item.Name,
                 Phone = item.Phone,
                 Email = item.Email,
+                EmailRemindersEnabled = item.EmailRemindersEnabled,
                 Notes = item.Notes,
                 Archived = item.Archived
             })
@@ -56,6 +57,7 @@ public class CustomerRepository : ICustomerRepository
                 Name = item.Name,
                 Phone = item.Phone,
                 Email = item.Email,
+                EmailRemindersEnabled = item.EmailRemindersEnabled,
                 Notes = item.Notes,
                 Archived = item.Archived
             }).ToListAsync();

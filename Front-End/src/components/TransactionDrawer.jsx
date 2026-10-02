@@ -35,6 +35,7 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
     name: existing?.name || '',
     phone: existing?.phone || '',
     email: existing?.email || '',
+    emailRemindersEnabled: existing?.emailRemindersEnabled || false,
     customerNotes: existing?.notes || '',
     archived: existing?.archived || false,
     reason: '',
@@ -151,6 +152,7 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
           name: form.name,
           phone: form.phone,
           email: form.email,
+          emailRemindersEnabled: form.emailRemindersEnabled,
           notes: form.customerNotes,
           archived: form.archived,
         };

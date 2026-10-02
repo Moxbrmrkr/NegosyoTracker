@@ -158,6 +158,7 @@ export function Auth({ onLogin }) {
             {!['forgot', 'verify'].includes(mode) && (
               <Field
                 label={mode === 'reset' ? 'New password' : 'Password'}
+                key={mode}
                 type="password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 value={form.password}
