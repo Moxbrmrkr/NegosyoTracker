@@ -70,6 +70,42 @@
   width: 18px;
   height: 18px;
 }
+.reminder-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  margin: 4px 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt, #f5f8f6);
+  cursor: pointer;
+}
+.reminder-option input {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: #126b53;
+  cursor: pointer;
+}
+.reminder-option:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.reminder-option-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.reminder-option-copy strong {
+  color: var(--text, #172c26);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .detail-amount {
   padding: 15px 0 24px;
   display: flex;

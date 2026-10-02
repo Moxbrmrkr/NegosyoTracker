@@ -20,23 +20,25 @@ export function CustomerFields({ form, set, existing }) {
         maxLength={40}
       />
       <Field
-        label="Email address (optional)"
+        label={form.emailRemindersEnabled ? 'Email address (required for reminders)' : 'Email address (optional)'}
         type="email"
         value={form.email}
         onChange={(e) => set('email', e.target.value)}
+        required={form.emailRemindersEnabled}
         maxLength={254}
       />
-      <label className="checkbox">
+      <label className="reminder-option">
         <input
           type="checkbox"
           checked={form.emailRemindersEnabled}
           onChange={(e) => set('emailRemindersEnabled', e.target.checked)}
         />
-        Email due-date reminders (customer has agreed)
+        <span className="reminder-option-copy">
+          <strong>Email due-date reminders</strong>
+          <span>Send 3 days before and on the due date.</span>
+          <span>Enable only with the customer's agreement. Requires an email address.</span>
+        </span>
       </label>
-      <p className="field-help">
-        Send reminders 3 days before and on the due date. Requires a customer email address.
-      </p>
       <Field label="Notes (optional)">
         <textarea
           value={form.customerNotes}

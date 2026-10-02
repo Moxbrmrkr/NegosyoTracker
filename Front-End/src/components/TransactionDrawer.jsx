@@ -144,6 +144,10 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (kind === 'Customer' && form.emailRemindersEnabled && !form.email.trim()) {
+      setError("Provide the customer's email address before enabling reminders.");
+      return;
+    }
     setBusy(true);
     setError('');
     try {
