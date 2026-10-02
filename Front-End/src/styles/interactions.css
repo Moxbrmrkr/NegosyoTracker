@@ -120,11 +120,17 @@
   display: block;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
   color: #233b30;
 }
 :root .date-input input {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
   min-height: 46px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -133,6 +139,14 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
   font-size: 0.875rem;
+}
+.date-input input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+.date-input input::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
 }
 .date-input input::-webkit-calendar-picker-indicator {
   opacity: 0;
@@ -174,7 +188,8 @@
 }
 @media (max-width: 640px) {
   .list-toolbar > .date-input {
-    flex: 1;
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
   }
 }
