@@ -26,6 +26,18 @@ void Check(bool condition, string description)
     Console.WriteLine("PASS " + description);
 }
 
+foreach (var method in new[] { "Cash", "GCash", "Bank transfer", "Credit card", "Debit card" })
+    Check(Negosyo.Domain.Rules.Ledger.Method(method) == method, "Payment method accepted: " + method);
+try
+{
+    Negosyo.Domain.Rules.Ledger.Method("Unsupported card");
+    throw new Exception("An unsupported payment method was accepted.");
+}
+catch (RuleException)
+{
+    Check(true, "Unsupported payment methods remain rejected");
+}
+
 var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["Mail:Provider"] = "Mailjet",

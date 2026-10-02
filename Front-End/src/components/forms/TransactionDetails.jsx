@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button, Field, Badge } from '../ui.jsx';
-import { money, shortDate } from '../../lib/formatters.js';
+import { money, shortDate, paymentMethodLabel } from '../../lib/formatters.js';
 
 export function TransactionDetails({
   entry,
@@ -37,7 +37,7 @@ export function TransactionDetails({
         {entry.method && (
           <>
             <dt>Payment method</dt>
-            <dd>{entry.method}</dd>
+            <dd>{paymentMethodLabel(entry.method)}</dd>
           </>
         )}
         {entry.kind === 'Sale' && (

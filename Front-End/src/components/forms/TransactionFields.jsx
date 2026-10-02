@@ -186,7 +186,9 @@ export function TransactionFields({
           <select value={form.method} onChange={(e) => set('method', e.target.value)}>
             <option>Cash</option>
             <option>GCash</option>
-            <option>Bank transfer</option>
+            <option value="Bank transfer">Bank Transfer</option>
+            <option value="Credit card">Credit Card</option>
+            <option value="Debit card">Debit Card</option>
           </select>
         </Field>
       )}

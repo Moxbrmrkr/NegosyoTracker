@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShoppingBag, Wallet, Users, ChevronRight, ArrowDownLeft } from 'lucide-react';
 import { Empty, Badge } from './ui.jsx';
-import { money, shortDate } from '../lib/formatters.js';
+import { money, shortDate, paymentMethodLabel } from '../lib/formatters.js';
 
 export function TransactionList({ entries, customer, open, compact = false }) {
   if (!entries.length)
@@ -51,7 +51,7 @@ export function TransactionList({ entries, customer, open, compact = false }) {
                       ? 'Products on credit'
                       : e.kind}{' '}
                 · {shortDate(e.date)}
-                {e.method ? ' · ' + e.method : ''}
+                {e.method ? ' · ' + paymentMethodLabel(e.method) : ''}
               </span>
             </span>
             <span className="transaction-amount">

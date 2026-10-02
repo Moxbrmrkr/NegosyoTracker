@@ -15,3 +15,10 @@ export const addDays = (d, n) => {
   t.setDate(t.getDate() + n);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 };
+
+export const paymentMethodLabel = (method) =>
+  ({
+    'Bank transfer': 'Bank Transfer',
+    'Credit card': 'Credit Card',
+    'Debit card': 'Debit Card',
+  })[method] || method;

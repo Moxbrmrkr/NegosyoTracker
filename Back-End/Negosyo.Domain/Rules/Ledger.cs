@@ -49,9 +49,9 @@ public static class Ledger
 
     public static string Method(string method)
     {
-        if (method != "Cash" && method != "GCash" && method != "Bank transfer")
+        if (method != "Cash" && method != "GCash" && method != "Bank transfer" && method != "Credit card" && method != "Debit card")
         {
-            throw new RuleException("Choose Cash, GCash, or Bank transfer.");
+            throw new RuleException("Choose Cash, GCash, Bank transfer, Credit card, or Debit card.");
         }
 
         return method;
