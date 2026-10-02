@@ -47,7 +47,8 @@ public class AuthService : IAuthService
             throw new RuleException(string.Join(" ", result.Errors
                 .Select(x => x.Description)));
         var token = await _users.GenerateEmailConfirmationTokenAsync(owner);
-        await _mail.Send(owner.Email!, "Verify your Negosyo Tracker account", _mail.Link("verify", owner.Email!, token));
+        var message = AccountEmail.Create("verify", _mail.Link("verify", owner.Email!, token));
+        await _mail.Send(owner.Email!, "Verify your Negosyo Tracker account", message.Text, message.Html);
         await tx.CommitAsync();
         return new MessageViewModel
         {
@@ -88,7 +89,8 @@ public class AuthService : IAuthService
         if (owner is { EmailConfirmed: true })
         {
             var token = await _users.GeneratePasswordResetTokenAsync(owner);
-            await _mail.Send(owner.Email!, "Reset your Negosyo Tracker password", _mail.Link("reset", owner.Email!, token));
+            var message = AccountEmail.Create("reset", _mail.Link("reset", owner.Email!, token));
+            await _mail.Send(owner.Email!, "Reset your Negosyo Tracker password", message.Text, message.Html);
         }
         return new MessageViewModel
         {

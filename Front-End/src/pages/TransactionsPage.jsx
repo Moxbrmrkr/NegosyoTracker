@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
+import { DateInput } from '../components/ui.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 import { TransactionList } from '../components/TransactionList.jsx';
 import { PageStatus } from '../components/PageStatus.jsx';
@@ -48,7 +49,8 @@ export function TransactionsPage({
             onChange={(event) => change(setQuery, event.target.value)}
           />
         </div>
-        <input
+        <DateInput
+          placeholder="All dates"
           aria-label="Filter by date"
           type="date"
           value={date}

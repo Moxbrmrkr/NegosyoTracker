@@ -35,6 +35,31 @@ var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Diction
 }).Build();
 var handler = new FakeHandler();
 var mail = new MailService(configuration, new TestEnvironment(), new FakeFactory(handler));
+var previewDirectory = Environment.GetEnvironmentVariable("TEST_EMAIL_PREVIEW_DIRECTORY");
+foreach (var action in new[] { "verify", "reset" })
+{
+    var link = "https://beta.example.test/?action=" + action + "&email=test%40example.test&token=sample%2Btoken%3D";
+    var template = AccountEmail.Create(action, link);
+    var encodedLink = WebUtility.HtmlEncode(link);
+    Check(System.Text.RegularExpressions.Regex.Matches(template.Html, "href=\"" + System.Text.RegularExpressions.Regex.Escape(encodedLink) + "\"").Count == 2,
+        action + " email button and fallback link preserve the encoded action URL");
+    Check(template.Text.Contains(link) && template.Html.Contains(action == "verify" ? "Verify my email" : "Reset my password"),
+        action + " email includes an action-specific button and plain-text fallback");
+    await mail.Send("recipient@example.test", "Account email", template.Text, template.Html);
+    using var payload = JsonDocument.Parse(handler.Body!);
+    var message = payload.RootElement.GetProperty("Messages")[0];
+    Check(message.GetProperty("HTMLPart").GetString() == template.Html && message.GetProperty("TextPart").GetString() == template.Text
+        && message.GetProperty("TrackClicks").GetString() == "disabled" && message.GetProperty("TrackOpens").GetString() == "disabled",
+        action + " email sends HTML and text without tracking redirects or pixels");
+    if (previewDirectory != null)
+    {
+        Directory.CreateDirectory(previewDirectory);
+        await File.WriteAllTextAsync(Path.Combine(previewDirectory, action + ".html"), template.Html);
+    }
+}
+var escapedTemplate = AccountEmail.Create("verify", "https://beta.example.test/?token=\"<test>&value=1");
+Check(!escapedTemplate.Html.Contains("href=\"https://beta.example.test/?token=\"<")
+    && escapedTemplate.Html.Contains("&quot;&lt;test&gt;&amp;value=1"), "Account links are HTML encoded to prevent attribute injection");
 await mail.Send("recipient@example.test", "Verify your account", "https://beta.example.test/?token=private-test-token");
 Check(handler.Uri == "https://api.mailjet.com/v3.1/send" && handler.Method == HttpMethod.Post,
     "Mailjet sends through the fixed HTTPS endpoint");

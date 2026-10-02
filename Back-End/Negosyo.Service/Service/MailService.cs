@@ -27,7 +27,7 @@ public class MailService : IMailService
             && !string.IsNullOrWhiteSpace(_configuration["Mail:ApiSecret"])
             && !string.IsNullOrWhiteSpace(_configuration["Mail:From"])
         : !string.IsNullOrWhiteSpace(_configuration["Mail:Host"]));
-    public async Task Send(string email, string subject, string body)
+    public async Task Send(string email, string subject, string body, string? htmlBody = null)
     {
         if (_environment.IsDevelopment())
         {
@@ -40,15 +40,19 @@ public class MailService : IMailService
             throw new RuleException("Email delivery is not configured.", 503);
         if (_configuration["Mail:Provider"] == "Mailjet")
         {
-            await SendMailjet(email, subject, body);
+            await SendMailjet(email, subject, body, htmlBody);
             return;
         }
         using var message = new MailMessage(_configuration["Mail:From"]!, email, subject, body);
+        if (htmlBody != null)
+            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, "text/html"));
+        message.BodyEncoding = Encoding.UTF8;
+        message.SubjectEncoding = Encoding.UTF8;
         using var client = new SmtpClient(_configuration["Mail:Host"], _configuration.GetValue("Mail:Port", 587)) { EnableSsl = true, Credentials = new NetworkCredential(_configuration["Mail:User"], _configuration["Mail:Password"]) };
         await client.SendMailAsync(message);
     }
 
-    private async Task SendMailjet(string email, string subject, string body)
+    private async Task SendMailjet(string email, string subject, string body, string? htmlBody)
     {
         using var client = _httpClients.CreateClient("TransactionalMail");
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.mailjet.com/v3.1/send");
@@ -60,7 +64,10 @@ public class MailService : IMailService
                 From = new { Email = _configuration["Mail:From"], Name = "Negosyo Tracker" },
                 To = new[] { new { Email = email } },
                 Subject = subject,
-                TextPart = body
+                TextPart = body,
+                HTMLPart = htmlBody,
+                TrackClicks = "disabled",
+                TrackOpens = "disabled"
             } }
         }, options: new JsonSerializerOptions { PropertyNamingPolicy = null });
         try

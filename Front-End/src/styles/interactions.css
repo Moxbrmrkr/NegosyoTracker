@@ -77,3 +77,78 @@
     background-image: none;
   }
 }
+
+/* Keep a visible date label and icon even when mobile browsers hide native date chrome. */
+.date-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  color: #233b30;
+}
+:root .date-input input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 40px 12px 12px;
+  background: white;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-size: 0.875rem;
+}
+.date-input input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.date-input-text {
+  position: absolute;
+  inset: 0 40px 0 12px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.date-input-text.is-empty {
+  color: var(--muted);
+}
+.date-input > svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+:root .date-input input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+:root[data-theme='dark'] .date-input {
+  color: var(--text);
+}
+:root[data-theme='dark'] .date-input input {
+  background: var(--surface-alt);
+}
+.list-toolbar > .date-input {
+  width: 170px;
+}
+@media (max-width: 640px) {
+  .list-toolbar > .date-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (forced-colors: active) {
+  :root .date-input input:focus {
+    outline: 2px solid Highlight;
+  }
+  .date-input-text,
+  .date-input-text.is-empty,
+  .date-input > svg {
+    color: CanvasText;
+  }
+}

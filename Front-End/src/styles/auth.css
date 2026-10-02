@@ -1,8 +1,12 @@
 .auth-shell {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
   background: white;
+}
+.auth-shell > section {
+  min-width: 0;
 }
 .auth-brand {
   background: #126b53;
@@ -66,8 +70,10 @@
   padding: 50px 30px;
 }
 .auth-form-inner {
-  width: 380px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 380px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .auth-form-inner h2 {
   font-size: 1.8rem;

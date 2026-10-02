@@ -129,7 +129,8 @@
     bottom: 82px;
   }
   .auth-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .auth-brand {
     padding: 28px;
@@ -140,13 +141,14 @@
     display: none;
   }
   .auth-form {
-    padding: 40px 24px;
+    padding: 68px 24px 40px;
+    align-items: flex-start;
   }
   .auth-brand .brand {
     justify-content: center;
   }
   .auth-form-inner {
-    width: 420px;
+    max-width: 420px;
   }
 }
 @media (max-width: 640px) {
@@ -413,7 +415,7 @@
     grid-template-columns: 100px 1fr;
   }
   .auth-form {
-    padding-top: 35px;
+    padding: 64px 20px 32px;
   }
   .auth-form-inner h2 {
     font-size: 1.65rem;
