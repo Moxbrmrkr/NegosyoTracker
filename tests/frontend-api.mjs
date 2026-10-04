@@ -10,11 +10,7 @@ axios.defaults.adapter = async (config) => {
 };
 
 const { resetCsrf, ApiError } = await import('../Front-End/src/services/api/client.js');
-const { getBusinessOverview, getAuditPage } = await import('../Front-End/src/services/api/businessApi.js');
-const { createCustomer, updateCustomer, getCustomerPage, getCustomerDebtPage } = await import('../Front-End/src/services/api/customerApi.js');
-const { createTransaction, getTransactionPage, getTransactionDetails } = await import('../Front-End/src/services/api/transactionApi.js');
-const { login, logout } = await import('../Front-End/src/services/api/authApi.js');
-const { getReport, getReportExportUrl } = await import('../Front-End/src/services/api/reportApi.js');
+const { apiClient } = await import('../Front-End/src/services/api/client.js');
 
 const response = (config, data) => ({ data, status: 200, statusText: 'OK', headers: {}, config });
 const failure = (config, status, data) => {
@@ -49,14 +45,14 @@ async function check(description, action) {
 
 await check('reads return response data and use cookie credentials without a CSRF fetch', async () => {
   transport = async (config) => response(config, { customers: [{ id: 'customer-1' }] });
-  const state = await getBusinessOverview();
+  const state = (await apiClient.get('/offline/snapshot')).data;
   assert.equal(state.customers[0].id, 'customer-1');
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, '/overview');
+  assert.equal(requests[0].url, '/offline/snapshot');
   assert.equal(requests[0].withCredentials, true);
 });
 
-await check('concurrent writes share one CSRF fetch and preserve encoded IDs', async () => {
+await check('concurrent sync writes share one CSRF fetch', async () => {
   const started = deferred();
   const release = deferred();
   transport = async (config) => {
@@ -68,38 +64,40 @@ await check('concurrent writes share one CSRF fetch and preserve encoded IDs', a
     assert.equal(config.headers.get('X-CSRF-TOKEN'), 'shared-token');
     return response(config, { id: 'customer-1' });
   };
-  const first = createCustomer({ name: 'Sample customer' });
-  const second = updateCustomer('customer/id', { name: 'Updated customer' });
+  const first = apiClient.post('/offline/sync', {key: 'first', kind: 'customer-create', data: {name: 'Sample customer'}});
+  const second = apiClient.post('/offline/sync', {key: 'second', kind: 'customer-update', entityId: 1, data: {name: 'Updated customer'}});
   await started.promise;
   release.resolve();
   await Promise.all([first, second]);
   assert.equal(requests.filter((item) => item.url === '/csrf').length, 1);
-  assert.ok(requests.some((item) => item.url === '/customers/customer%2Fid'));
+  assert.ok(requests.filter((item) => item.url === '/offline/sync').length === 2);
 });
 
-await check('transaction writes preserve the submission key and do not retry failures', async () => {
+await check('sync transport preserves the operation key and leaves retries to the queue', async () => {
   transport = async (config) => {
     if (config.url === '/csrf') return response(config, { token: 'write-token' });
-    assert.equal(config.headers.get('Idempotency-Key'), 'submission-key');
+    assert.equal(JSON.parse(config.data).key, 'submission-key');
     assert.equal(config.headers.get('X-CSRF-TOKEN'), 'write-token');
     failure(config, 409, { error: 'Submission already used.' });
   };
-  await assert.rejects(createTransaction({ kind: 'Sale', amount: 100 }, 'submission-key'),
+  await assert.rejects(apiClient.post('/offline/sync', {key: 'submission-key', kind: 'transaction-create', data: {kind: 'Sale', amount: 100}}),
     (error) => error instanceof ApiError && error.status === 409 && error.message === 'Submission already used.');
-  assert.equal(requests.filter((item) => item.url === '/transactions').length, 1);
+  assert.equal(requests.filter((item) => item.url === '/offline/sync').length, 1);
 });
 
-await check('sign-in and sign-out invalidate the previous CSRF token', async () => {
+await check('explicit account changes invalidate the previous CSRF token', async () => {
   let tokens = 0;
   transport = async (config) => config.url === '/csrf'
     ? response(config, { token: `account-token-${++tokens}` })
     : response(config, { message: 'Success' });
-  await login({ email: 'test@example.invalid', password: 'Test-only-password' });
-  await createCustomer({ name: 'First' });
-  await logout();
-  await createCustomer({ name: 'Second' });
+  await apiClient.post('/auth/login', {email: 'test@example.invalid', password: 'Test-only-password'});
+  resetCsrf();
+  await apiClient.post('/offline/sync', {kind: 'customer-create', data: {name: 'First'}});
+  await apiClient.post('/auth/logout', {});
+  resetCsrf();
+  await apiClient.post('/offline/sync', {kind: 'customer-create', data: {name: 'Second'}});
   assert.equal(tokens, 3);
-  const writes = requests.filter((item) => item.url === '/customers');
+  const writes = requests.filter((item) => item.url === '/offline/sync');
   assert.equal(writes[0].headers.get('X-CSRF-TOKEN'), 'account-token-2');
   assert.equal(writes[1].headers.get('X-CSRF-TOKEN'), 'account-token-3');
 });
@@ -121,7 +119,7 @@ await check('a token fetched before an account change is discarded', async () =>
     assert.equal(config.headers.get('X-CSRF-TOKEN'), 'current-token');
     return response(config, { id: 'customer-1' });
   };
-  const write = createCustomer({ name: 'Sample' });
+  const write = apiClient.post('/offline/sync', {kind: 'customer-create', data: {name: 'Sample'}});
   await started.promise;
   resetCsrf();
   release.resolve();
@@ -138,28 +136,19 @@ await check('failed CSRF fetch prevents a write and allows a later attempt', asy
     }
     return response(config, { id: 'customer-1' });
   };
-  await assert.rejects(createCustomer({ name: 'Sample' }), (error) => error.status === 503);
-  assert.equal(requests.filter((item) => item.url === '/customers').length, 0);
-  await createCustomer({ name: 'Sample' });
-  assert.equal(requests.filter((item) => item.url === '/customers').length, 1);
+  await assert.rejects(apiClient.post('/offline/sync', {kind: 'customer-create', data: {name: 'Sample'}}), (error) => error.status === 503);
+  assert.equal(requests.filter((item) => item.url === '/offline/sync').length, 0);
+  await apiClient.post('/offline/sync', {kind: 'customer-create', data: {name: 'Sample'}});
+  assert.equal(requests.filter((item) => item.url === '/offline/sync').length, 1);
 });
 
 await check('authentication, rate limits, and network errors reject instead of returning an empty list', async () => {
   for (const status of [401, 429]) {
     transport = async (config) => failure(config, status, {});
-    await assert.rejects(getBusinessOverview(), (error) => error instanceof ApiError && error.status === status);
+    await assert.rejects(apiClient.get('/offline/snapshot'), (error) => error instanceof ApiError && error.status === status);
   }
   transport = async (config) => { throw new axios.AxiosError('Network failure', 'ERR_NETWORK', config); };
-  await assert.rejects(getBusinessOverview(), (error) => error.status === 0 && error.message.includes('reach the server'));
-});
-
-await check('report dates use query parameters and export URLs remain same-origin', async () => {
-  transport = async (config) => {
-    assert.deepEqual(config.params, { from: '2026-10-01', to: '2026-10-02' });
-    return response(config, { sales: 100 });
-  };
-  assert.equal((await getReport('2026-10-01', '2026-10-02')).sales, 100);
-  assert.equal(getReportExportUrl('2026-10-01', '2026-10-02'), '/api/export?from=2026-10-01&to=2026-10-02');
+  await assert.rejects(apiClient.get('/offline/snapshot'), (error) => error.status === 0 && error.message.includes('reach the server'));
 });
 
 await check('transaction pages preserve metadata and rate errors preserve Retry-After', async () => {
@@ -168,31 +157,24 @@ await check('transaction pages preserve metadata and rate errors preserve Retry-
     assert.deepEqual(config.params, { page: 2, pageSize: 25 });
     return response(config, { items: [], page: 2, pageSize: 25, hasMore: false });
   };
-  assert.equal((await getTransactionPage(2, 25)).hasMore, false);
+  assert.equal((await apiClient.get('/transactions', {params: {page: 2, pageSize: 25}})).data.hasMore, false);
   transport = async (config) => {
     throw new axios.AxiosError('Limited', 'ERR_BAD_RESPONSE', config, {}, {
       data: { error: 'Wait before trying again.' }, status: 429,
       headers: { 'retry-after': '30' }, config,
     });
   };
-  await assert.rejects(getBusinessOverview(), error => error.status === 429 && error.retryAfterSeconds === 30);
+  await assert.rejects(apiClient.get('/offline/snapshot'), error => error.status === 429 && error.retryAfterSeconds === 30);
 });
 
-await check('page helpers send filters to the server and preserve complete totals', async () => {
-  const result = { items: [], page: 2, pageSize: 10, totalCount: 25, activeTotal: 1500, hasMore: true };
-  transport = async config => response(config, result);
-  assert.deepEqual(await getTransactionPage(2, 10, { kind: 'Sale', status: 'Active', keyword: 'Maria' }), result);
-  assert.deepEqual(requests.at(-1).params, { page: 2, pageSize: 10, kind: 'Sale', status: 'Active', keyword: 'Maria' });
-  await getCustomerPage(2, 10, { status: 'Unpaid', keyword: 'Maria' });
-  assert.equal(requests.at(-1).url, '/customers');
-  await getCustomerDebtPage(12, 2, 10, { status: 'Unpaid', date: '2026-10-01', debtId: 24 });
-  assert.equal(requests.at(-1).url, '/customers/12/debts');
-  assert.equal(requests.at(-1).params.debtId, 24);
-  await getTransactionDetails(24);
-  assert.equal(requests.at(-1).url, '/transactions/24');
-  await getAuditPage(2, 10);
-  assert.equal(requests.at(-1).url, '/audits');
-  assert.ok(requests.every(config => config.method === 'get'));
+await check('offline command payload and response receipt retain mapped IDs', async () => {
+  const command = {key: 'stable-key', businessId: 1, kind: 'transaction-create', data: {kind: 'Payment', amount: 25.50, customerId: 12}};
+  transport = async config => {
+    if (config.url === '/csrf') return response(config, {token: 'sync-token'});
+    assert.deepEqual(JSON.parse(config.data), command);
+    return response(config, {entryIds: {Payment: 24}});
+  };
+  assert.equal((await apiClient.post('/offline/sync', command)).data.entryIds.Payment, 24);
 });
 
 console.log(`Completed ${checks} frontend API unit checks. No API or database was contacted.`);

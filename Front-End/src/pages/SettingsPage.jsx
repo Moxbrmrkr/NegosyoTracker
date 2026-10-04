@@ -50,6 +50,7 @@ export function SettingsPage({ state, reload, notify }) {
       </section>
       <section className="panel settings-panel">
         <h2>Business details</h2>
+        <p className="muted">An internet connection is required to change business settings.</p>
         <form onSubmit={(e) => save(e, 'business')}>
           <Field
             label="Business name"

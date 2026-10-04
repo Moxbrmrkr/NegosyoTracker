@@ -9,11 +9,16 @@ public sealed record DueReminderEmail(string Subject, string Text, string Html)
     {
         var date = reminder.DueDate.ToString("MMMM d, yyyy", CultureInfo.GetCultureInfo("en-PH"));
         var amount = (reminder.BalanceCents / 100m).ToString("N2", CultureInfo.GetCultureInfo("en-PH"));
-        var timing = reminder.DaysBeforeDue == 0 ? "due today" : "due in 3 days";
+        var timing = reminder.DaysBeforeDue switch
+        {
+            0 => "due today",
+            > 0 => $"due in {reminder.DaysBeforeDue} days",
+            _ => $"{-reminder.DaysBeforeDue} days overdue"
+        };
         var subjectBusiness = reminder.BusinessName.Replace('\r', ' ').Replace('\n', ' ');
         var subject = $"Payment reminder from {subjectBusiness}: {timing}";
         var text = $"Hi {reminder.CustomerName},\n\nThis is a friendly reminder from {reminder.BusinessName}.\n"
-            + $"Your remaining balance of PHP {amount} is {timing}, on {date}.\n\n"
+            + $"Your remaining balance of PHP {amount} is {timing}. Due date: {date}.\n\n"
             + "This amount reflects payments recorded when this reminder was prepared. If you have already paid, please contact the business to confirm your payment.\n\n"
             + "To stop these reminders or ask about your balance, contact the business directly.\n\nSent using Negosyo Tracker.";
         static string Safe(string value) => WebUtility.HtmlEncode(value);

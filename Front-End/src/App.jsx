@@ -1,3 +1,5 @@
+import { SyncStatus } from './components/SyncStatus.jsx';
+import { syncStatus, synchronize } from './offline/client.js';
 import React, { useEffect, useState } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
 
@@ -23,6 +25,8 @@ import { ReportsPage } from './pages/ReportsPage.jsx';
 import { overviewSelectors } from './lib/overview.js';
 
 export function App() {
+  const [sync, setSync] = useState(syncStatus);
+  const [reauth, setReauth] = useState(false);
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState('Dashboard');
@@ -50,8 +54,45 @@ export function App() {
     }
   }
   useEffect(() => {
-    load();
+    if (['verify', 'reset'].includes(new URLSearchParams(location.search).get('action')))
+      setLoading(false);
+    else load();
   }, []);
+  useEffect(() => {
+    const authLink = () =>
+      ['verify', 'reset'].includes(new URLSearchParams(location.search).get('action'));
+    const update = () => {
+      if (authLink()) return;
+      setSync(syncStatus());
+      getBusinessOverview()
+        .then(setState)
+        .catch(() => {});
+    };
+    const connect = () => {
+      if (!authLink()) synchronize();
+    };
+    const disconnect = () => {
+      setSync((current) => ({ ...current, connected: false }));
+    };
+    const visible = () => {
+      if (document.visibilityState === 'visible') connect();
+    };
+    window.addEventListener('negosyo-sync', update);
+    window.addEventListener('online', connect);
+    window.addEventListener('offline', disconnect);
+    document.addEventListener('visibilitychange', visible);
+    const timer = setInterval(connect, 60000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('negosyo-sync', update);
+      window.removeEventListener('online', connect);
+      window.removeEventListener('offline', disconnect);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, []);
+  useEffect(() => {
+    if (state) synchronize();
+  }, [!!state]);
   function notify(t) {
     setToast(t);
     setTimeout(() => setToast(''), 4500);
@@ -59,7 +100,8 @@ export function App() {
   async function saved() {
     setDrawer(null);
     await load();
-    notify('Saved to your business records');
+    notify('Saved on this device. Pending sync.');
+    synchronize();
   }
   useEffect(() => {
     if (!state || !range || !['Dashboard', 'Reports'].includes(page)) return;
@@ -143,6 +185,7 @@ export function App() {
               {error} <button onClick={load}>Retry</button>
             </div>
           )}
+          <SyncStatus status={sync} onLogin={() => setReauth(true)} />
           <PageHeading page={page} selected={selected} state={state} open={open} />
           {page === 'Dashboard' && (
             <DashboardPage
@@ -216,6 +259,19 @@ export function App() {
         <div className="toast" role="status">
           <Check size={18} />
           {toast}
+        </div>
+      )}
+      {reauth && (
+        <div className="reauth-overlay">
+          <button className="button" onClick={() => setReauth(false)}>
+            Back to saved records
+          </button>
+          <Auth
+            onLogin={async () => {
+              setReauth(false);
+              await load();
+            }}
+          />
         </div>
       )}
       {drawer && (

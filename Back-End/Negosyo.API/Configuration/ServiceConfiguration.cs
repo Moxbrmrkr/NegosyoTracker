@@ -44,6 +44,7 @@ public static class ServiceConfiguration
         builder.Services.AddScoped<IBalanceRepository, BalanceRepository>();
         builder.Services.AddScoped<IReminderRepository, ReminderRepository>();
         builder.Services.AddScoped<DueReminderService>();
+        builder.Services.AddScoped<OfflineService>();
         builder.Services.AddScoped<IBusinessRepository, BusinessRepository>();
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();

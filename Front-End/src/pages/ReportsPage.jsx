@@ -1,4 +1,4 @@
-import { getReportExportUrl } from '../services/api/reportApi.js';
+import { exportReport } from '../services/api/reportApi.js';
 import React from 'react';
 import { Download, ShoppingBag, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
 import { Button, Field } from '../components/ui.jsx';
@@ -56,7 +56,7 @@ export function ReportsPage({
         <Button
           icon={Download}
           disabled={!report || reportBusy}
-          onClick={() => location.assign(getReportExportUrl(range.from, range.to))}
+          onClick={() => exportReport(range.from, range.to)}
         >
           Export CSV
         </Button>

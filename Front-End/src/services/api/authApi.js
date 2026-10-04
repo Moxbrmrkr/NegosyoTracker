@@ -1,9 +1,11 @@
+import { resumeAfterLogin, signOutLocal } from '../../offline/client.js';
 import { apiClient, resetCsrf } from './client.js';
 import { API_ENDPOINTS } from '../../constants/apiEndpoints.js';
 
 export const login = async (credentials) => {
   const response = await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, credentials);
   resetCsrf();
+  await resumeAfterLogin();
   return response.data || null;
 };
 
@@ -28,9 +30,13 @@ export const resetPassword = async (passwordReset) => {
 };
 
 export const logout = async () => {
-  const response = await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, {});
+  await signOutLocal();
+  try {
+    await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, {});
+  } catch {
+    /* The local workspace stays locked even if the network is unavailable. */
+  }
   resetCsrf();
-  return response.data || null;
 };
 
 export const changePassword = async (passwords) => {

@@ -142,7 +142,7 @@ first, then void the original sale and re-enter the loan and repayments with the
 Voids preserve history. Review backups and reports before correcting real records; do not directly
 rewrite historical sale/debt rows. Existing opening balances do not create a new cash outflow.
 
-Optional customer email reminders (3 days before and on the due date) require a schema update
+Optional customer email reminders (3 days before, on the due date, 3 and 7 days overdue, then weekly until paid) require a schema update
 before deploying, per-customer opt-in, and an external scheduler. They are disabled by default.
 See [email reminder setup](deployment/email-reminders.md) for migration, restricted grants,
 secret configuration, local testing and delivery-review limitations.
@@ -180,3 +180,7 @@ Production requires an explicit HTTPS origin and host, MySQL certificate verific
 Run `dotnet run --project tests/HostingChecks` for offline hosting checks (no external email is sent). These cover provider errors, secret-safe responses, required production settings, encrypted keys and session decryption after recreating the application. They use an in-memory key repository; actual MySQL persistence, proxy handling and real email delivery must pass the hosted checks before invitations.
 
 `.runtime`, `.vs`, `node_modules`, `bin`, `obj`, databases, development mail, backups and generated `wwwroot` are local artifacts excluded from Git. Keep the private MySQL settings and keys in place when cleaning local files.
+
+## Offline PWA
+
+Prepared devices can add records, record payments, edit customer details/notes, void records and view reports offline. Changes sync when the app is open and connected. First login and account operations require internet. Before deploying this version, run [deployment/offline-sync.sql](deployment/offline-sync.sql). See [deployment/offline.md](deployment/offline.md) for setup, conflict review and device storage limitations.

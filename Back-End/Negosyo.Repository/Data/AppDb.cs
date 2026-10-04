@@ -22,6 +22,10 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Owner, M
         b.Entity<Allocation>().ToTable("tb_allocations");
         b.Entity<Audit>().ToTable("tb_audits");
         b.Entity<Submission>().ToTable("tb_submissions");
+        b.Entity<OfflineOperation>().ToTable("tb_offline_operations");
+        b.Entity<OfflineOperation>().Property(x => x.Id).ValueGeneratedOnAdd();
+        b.Entity<OfflineOperation>().Property(x => x.Result).HasMaxLength(4000);
+        b.Entity<OfflineOperation>().HasIndex(x => new { x.BusinessId, x.Key }).IsUnique().HasDatabaseName("UX_offline_operations_key");
         b.Entity<EmailReminder>().ToTable("tb_email_reminders");
         b.Entity<EmailReminder>().Property(x => x.Id).ValueGeneratedOnAdd();
         b.Entity<EmailReminder>().HasIndex(x => new { x.BusinessId, x.CustomerId, x.DueDate, x.DaysBeforeDue }).IsUnique().HasDatabaseName("UX_email_reminders_due_milestone");

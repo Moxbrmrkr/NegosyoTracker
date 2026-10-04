@@ -83,7 +83,7 @@ public class CustomerService : ICustomerService
         await _unitOfWork.SaveChangesAsync();
         await tx.CommitAsync();
     }
-    static void Fill(Customer customer, CustomerViewModel request)
+    internal static void Fill(Customer customer, CustomerViewModel request)
     {
         customer.Name = Ledger.Text(request.Name, 100);
         if (customer.Name == "")

@@ -622,6 +622,58 @@ if (process.env.TEST_REMINDER_KEY) {
     'turning reminders off prevents further sends');
 }
 
+
+const offlineOwner = await owner('Offline sync checks');
+const oc = offlineOwner.c;
+const offlineSnapshot = await oc.call('/offline/snapshot');
+check(offlineSnapshot.businessId === offlineSnapshot.state.business.id && offlineSnapshot.ownerId > 0,
+  'offline snapshots bind a complete ledger to the authenticated account');
+const syncCommand = async (kind, data, entityId = null, expected = null, key = randomUUID(), status = 200) =>
+  oc.call('/offline/sync', { key, businessId: offlineSnapshot.businessId, kind, data, entityId, expected }, 'POST', null, status);
+const customerKey = randomUUID();
+const offlineCustomerData = { name: 'Offline customer', phone: '', email: '', notes: '', archived: false, emailRemindersEnabled: false };
+const syncedCustomer = await syncCommand('customer-create', offlineCustomerData, null, null, customerKey);
+const replayedCustomer = await syncCommand('customer-create', offlineCustomerData, null, null, customerKey);
+check(syncedCustomer.customerId === replayedCustomer.customerId && (await oc.call('/state')).customers.length === 1,
+  'customer sync retries return the original ID without adding a duplicate');
+await syncCommand('customer-create', { ...offlineCustomerData, name: 'Changed payload' }, null, null, customerKey, 409);
+const offlineOther = (await owner('Other offline business')).c;
+await offlineOther.call('/offline/sync', { key: randomUUID(), businessId: offlineSnapshot.businessId, kind: 'customer-create', data: offlineCustomerData }, 'POST', null, 403);
+check(true, 'sync rejects a reused key with changed data and rejects another business');
+const credit = { kind: 'Sale', amount: 500, paidNow: 100, date: today, dueDate: today, customerId: syncedCustomer.customerId, method: 'Cash', category: '', notes: 'Offline groceries' };
+const creditKey = randomUUID();
+const creditResult = await syncCommand('transaction-create', credit, null, null, creditKey);
+check(creditResult.entryIds.Sale > 0 && creditResult.entryIds.Debt > 0 && creditResult.entryIds.Payment > 0,
+  'sync returns IDs for every sale, debt and payment created atomically');
+await syncCommand('transaction-create', credit, null, null, creditKey);
+check((await oc.call('/state')).entries.length === 3, 'a lost sale sync response can be retried without duplicate ledger entries');
+const paymentData = { kind: 'Payment', amount: 300, date: today, customerId: syncedCustomer.customerId, debtId: creditResult.entryIds.Debt, method: 'Debit card', notes: '' };
+const paymentResult = await syncCommand('transaction-create', paymentData);
+await syncCommand('transaction-create', paymentData, null, null, randomUUID(), 400);
+check((await oc.call('/state')).entries.length === 4, 'a competing offline payment exceeding the latest balance is rejected without partial writes');
+let offlineState = (await oc.call('/offline/snapshot')).state;
+const originalSale = offlineState.entries.find(e => e.id === creditResult.entryIds.Sale);
+const notesKey = randomUUID();
+await syncCommand('notes', { notes: 'Updated offline notes' }, originalSale.id, originalSale, notesKey);
+await syncCommand('notes', { notes: 'Updated offline notes' }, originalSale.id, originalSale, notesKey);
+await syncCommand('notes', { notes: 'Conflicting edit' }, originalSale.id, originalSale, randomUUID(), 409);
+check((await oc.call(`/transactions/${originalSale.id}`)).notes === 'Updated offline notes',
+  'note edits use atomic expected-value checks and completed edits remain idempotent');
+const currentCustomer = offlineState.customers[0];
+await syncCommand('customer-update', { ...offlineCustomerData, name: 'Customer changed' }, currentCustomer.id, currentCustomer);
+await syncCommand('customer-update', { ...offlineCustomerData, name: 'Stale customer edit' }, currentCustomer.id, currentCustomer, randomUUID(), 409);
+check((await oc.call('/state')).customers[0].name === 'Customer changed', 'concurrent customer edits cannot silently overwrite each other');
+offlineState = (await oc.call('/offline/snapshot')).state;
+const paymentToVoid = offlineState.entries.find(e => e.id === paymentResult.entryIds.Payment);
+const voidKey = randomUUID();
+await syncCommand('void', { reason: 'Testing correction' }, paymentToVoid.id, paymentToVoid, voidKey);
+await syncCommand('void', { reason: 'Testing correction' }, paymentToVoid.id, paymentToVoid, voidKey);
+check((await oc.call(`/customers/${syncedCustomer.customerId}/debts`)).activeTotal === 400,
+  'void sync retries reverse a payment once and restore the correct utang balance');
+const stranger = new Client();
+await stranger.call('/offline/snapshot', undefined, 'GET', null, 401);
+await oc.call('/offline/sync', { key: randomUUID(), businessId: offlineSnapshot.businessId, kind: 'notes', entityId: originalSale.id, data: null, expected: null }, 'POST', null, 400);
+check(true, 'offline endpoints require authentication and reject malformed data');
 if (process.env.PREVIEW_LOGIN_FILE)
   await writeFile(
     process.env.PREVIEW_LOGIN_FILE,

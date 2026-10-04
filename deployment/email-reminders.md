@@ -3,8 +3,11 @@
 Customers are opted OUT by default. When adding/editing a customer, enter their email and enable
 "Email due-date reminders (customer has agreed)" only after they agree. Uncheck it to stop future reminders.
 
-The app sends one email per business/customer/due date at each of two milestones:
-3 days before the due date and on the due date, using the Asia/Manila calendar.
+The app sends one email per business/customer/due date at each milestone, using the Asia/Manila calendar:
+3 days before, on the due date, 3 and 7 days overdue, then every 7 days (14, 21, 28, ...) until paid.
+The existing customer opt-in controls all these reminders. Tell consenting customers about this schedule.
+Overdue milestones use negative `DaysBeforeDue` values (-3, -7, -14, ...); the existing signed integer
+and unique index support them. No additional schema update or cron job is needed for this extension.
 Multiple unpaid debts with the same due date are grouped. Active partial payments reduce the amount;
 paid/voided debts, archived customers, blank emails and customers without opt-in are excluded.
 No reminder is backdated if the scheduler misses its calendar day or if consent is enabled too late.

@@ -35,7 +35,7 @@ export function CustomerFields({ form, set, existing }) {
         />
         <span className="reminder-option-copy">
           <strong>Email due-date reminders</strong>
-          <span>Send 3 days before and on the due date.</span>
+          <span>Send 3 days before, on the due date, then 3 and 7 days overdue and weekly until paid.</span>
           <span>Enable only with the customer's agreement. Requires an email address.</span>
         </span>
       </label>

@@ -42,6 +42,7 @@ export function TransactionList({ entries, customer, open, compact = false }) {
                       ? 'Existing utang'
                       : e.kind)}
               </strong>
+              {e._pending && <small className="pending-label">Pending sync</small>}
               <span>
                 {e.kind === 'Opening'
                   ? 'Opening balance'
