@@ -101,6 +101,8 @@ public class BusinessService : IBusinessService
     {
         var owner = await CurrentOwner.GetAsync(principal, _users);
         var business = await _repository.FindForUpdateAsync(owner.BusinessId) ?? throw new RuleException("Business not found.", 404);
+        InputRules.Require(("name", InputRules.Clean(request.Name) != InputRules.Clean(business.Name) ? InputRules.NameError(request.Name, true) : null),
+            ("ownerName", InputRules.Clean(request.OwnerName) != InputRules.Clean(business.OwnerName) ? InputRules.NameError(request.OwnerName) : null), ("categories", InputRules.CategoriesError(request.Categories)));
         var name = Ledger.Text(request.Name, 100);
         var ownerName = Ledger.Text(request.OwnerName, 100);
         var categories = Ledger.Text(request.Categories, 256).Split(',')

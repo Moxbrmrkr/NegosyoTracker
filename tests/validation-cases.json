@@ -1,0 +1,478 @@
+[
+  {
+    "kind": "name",
+    "value": "José",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "Ma. Cristina",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "O’Connor",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "Anne-Marie",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "陈",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "Q",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "Jósé",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "𐐀 Name",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": true
+  },
+  {
+    "kind": "name",
+    "value": "",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "J*h%hn G@br13l",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "John123",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "---",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "😊",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "John​Paul",
+    "valid": false
+  },
+  {
+    "kind": "name",
+    "value": "John\nPaul",
+    "valid": false
+  },
+  {
+    "kind": "business",
+    "value": "7-Eleven",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "A&B Trading",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "Moxy’s Store",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "Store #2 (Main)",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "₱eso Shop",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "BizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBizBiz",
+    "valid": true
+  },
+  {
+    "kind": "business",
+    "value": "<script>Store</script>",
+    "valid": false
+  },
+  {
+    "kind": "business",
+    "value": "1234",
+    "valid": false
+  },
+  {
+    "kind": "business",
+    "value": "Store\\Name",
+    "valid": false
+  },
+  {
+    "kind": "business",
+    "value": "Store😊",
+    "valid": false
+  },
+  {
+    "kind": "business",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "sara@example.test",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": "o'connor+tag@example.com",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": "john.doe@sub.example.com",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": " user@example.com ",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": "user@例子.公司",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+    "valid": true
+  },
+  {
+    "kind": "email",
+    "value": "",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "bad address@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "a@@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": ".name@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "name..x@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "name.@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "name@example..com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "name@-example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "name@example-.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "a@localhost",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "\nuser@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+    "valid": false
+  },
+  {
+    "kind": "email",
+    "value": "",
+    "valid": true,
+    "required": false
+  },
+  {
+    "kind": "phone",
+    "value": "",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "09123456789",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "+63 912 345 6789",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "+1 (212) 555-0123",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "1234567",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "123456789012345",
+    "valid": true
+  },
+  {
+    "kind": "phone",
+    "value": "1234",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "+63abc1234567",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "1234567890123456",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "12+3456789",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "((123))4567",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "(1234567",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "123)4567",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "0912\n3456789",
+    "valid": false
+  },
+  {
+    "kind": "phone",
+    "value": "11111111111111111111111111111111111111111",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "Strong-Test!2026",
+    "valid": true
+  },
+  {
+    "kind": "password",
+    "value": " Long Pass123! ",
+    "valid": true
+  },
+  {
+    "kind": "password",
+    "value": "Abc1!xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "valid": true
+  },
+  {
+    "kind": "password",
+    "value": "",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "Short1!",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "onlylowercase123!",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "ONLYUPPER123!",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "NoNumbersHere!",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "NoSymbols123",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "Abc1!xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "Control1!abc\u0000",
+    "valid": false
+  },
+  {
+    "kind": "password",
+    "value": "old",
+    "valid": true,
+    "fresh": false
+  },
+  {
+    "kind": "password",
+    "value": " Abc123! ",
+    "valid": true,
+    "fresh": false
+  },
+  {
+    "kind": "categories",
+    "value": "",
+    "valid": false
+  },
+  {
+    "kind": "categories",
+    "value": "Supplies,Transport",
+    "valid": true
+  },
+  {
+    "kind": "categories",
+    "value": "Supplies,,Transport",
+    "valid": false
+  },
+  {
+    "kind": "categories",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false
+  },
+  {
+    "kind": "categories",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA,BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "valid": true
+  },
+  {
+    "kind": "categories",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "valid": false
+  },
+  {
+    "kind": "categories",
+    "value": "Rent\u0000",
+    "valid": false
+  },
+  {
+    "kind": "text",
+    "value": "",
+    "valid": true,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "O'Connor paid ₱500. <script>alert(1)</script>",
+    "valid": true,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "First line\nSecond line\tOK",
+    "valid": true,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "valid": true,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "valid": false,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "valid": false,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "hidden​character",
+    "valid": false,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "bad\u0000",
+    "valid": false,
+    "limit": 1000,
+    "multiline": true
+  },
+  {
+    "kind": "text",
+    "value": "two\nlines",
+    "valid": false,
+    "limit": 100,
+    "multiline": false
+  }
+]

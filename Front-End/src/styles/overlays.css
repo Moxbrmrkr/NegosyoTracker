@@ -45,6 +45,9 @@
 }
 .amount-summary {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   justify-content: space-between;
   padding: 16px;
   background: #f0f7f3;
@@ -55,6 +58,11 @@
   gap: 10px;
 }
 .amount-summary strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  margin-left: auto;
   font-size: 1rem;
   color: var(--green);
 }
@@ -213,4 +221,56 @@
   background: var(--surface, #fff);
   overflow: auto;
   padding: 16px;
+}
+
+.field-error,
+.field > .field-error,
+.date-fields .field > .field-error {
+  color: #b42318;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:root[data-theme='dark'] .field-error,
+:root[data-theme='dark'] .field > .field-error,
+:root[data-theme='dark'] .date-fields .field > .field-error {
+  color: #ffb4ab;
+}
+.field [aria-invalid='true'],
+.search-box input[aria-invalid='true'] {
+  border-color: #d92d20;
+}
+.search-control {
+  min-width: 180px;
+  flex: 1;
+}
+.search-control .field-error {
+  display: block;
+  padding-top: 6px;
+}
+.search-box .icon-button {
+  flex-shrink: 0;
+}
+
+.date-filter-control {
+  width: 210px;
+  min-width: 0;
+}
+.date-filter-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.date-filter-form .date-input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .search-control {
+    flex-basis: 100%;
+  }
+  .date-filter-control {
+    flex: 1;
+    width: 0;
+  }
 }

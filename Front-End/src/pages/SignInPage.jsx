@@ -1,7 +1,8 @@
+import { validateAuth } from '../lib/validation.js';
 import React, { useState } from 'react';
 import { Check, ShieldCheck, LoaderCircle } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
-import { Button, Field } from '../components/ui.jsx';
+import { Button, Field, ValidatedForm } from '../components/ui.jsx';
 import {
   login,
   registerAccount,
@@ -18,6 +19,7 @@ export function Auth({ onLogin }) {
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [message, setMessage] = useState('');
   const [form, setForm] = useState({
     email: params.get('email') || '',
@@ -58,7 +60,8 @@ export function Auth({ onLogin }) {
         setMode('login');
       }
     } catch (e) {
-      setError(e.message);
+      setFieldErrors(e.fields || {});
+      setError(Object.keys(e.fields || {}).length ? '' : e.message);
     } finally {
       setBusy(false);
     }
@@ -128,10 +131,20 @@ export function Auth({ onLogin }) {
               {error}
             </div>
           )}
-          <form onSubmit={submit}>
+          <ValidatedForm
+            key={mode}
+            onSubmit={submit}
+            onAttempt={() => {
+              setFieldErrors({});
+              setError('');
+            }}
+            serverErrors={fieldErrors}
+            validate={() => validateAuth(form, mode)}
+          >
             {mode === 'register' && (
               <>
                 <Field
+                  name="ownerName"
                   label="Your name"
                   value={form.ownerName}
                   onChange={(e) => set('ownerName', e.target.value)}
@@ -139,6 +152,7 @@ export function Auth({ onLogin }) {
                   maxLength={100}
                 />
                 <Field
+                  name="businessName"
                   label="Business name"
                   value={form.businessName}
                   onChange={(e) => set('businessName', e.target.value)}
@@ -148,6 +162,7 @@ export function Auth({ onLogin }) {
               </>
             )}
             <Field
+              name="email"
               label="Email address"
               type="email"
               autoComplete="email"
@@ -157,6 +172,7 @@ export function Auth({ onLogin }) {
             />
             {!['forgot', 'verify'].includes(mode) && (
               <Field
+                name="password"
                 label={mode === 'reset' ? 'New password' : 'Password'}
                 key={mode}
                 type="password"
@@ -167,11 +183,6 @@ export function Auth({ onLogin }) {
                 minLength={mode === 'login' ? 1 : 10}
               />
             )}{' '}
-            {['register', 'reset'].includes(mode) && (
-              <p className="field-help">
-                At least 10 characters, including uppercase, lowercase, a number, and a symbol.
-              </p>
-            )}
             <Button kind="primary full" disabled={busy} icon={busy ? LoaderCircle : undefined}>
               {busy
                 ? 'Please wait…'
@@ -185,7 +196,7 @@ export function Auth({ onLogin }) {
                         ? 'Verify email'
                         : 'Reset password'}
             </Button>
-          </form>
+          </ValidatedForm>
           <div className="auth-links">
             {mode === 'login' ? (
               <>
@@ -193,6 +204,7 @@ export function Auth({ onLogin }) {
                   onClick={() => {
                     setMode('forgot');
                     setError('');
+                    setFieldErrors({});
                   }}
                 >
                   Forgot password?
@@ -203,6 +215,7 @@ export function Auth({ onLogin }) {
                     onClick={() => {
                       setMode('register');
                       setError('');
+                      setFieldErrors({});
                     }}
                   >
                     Create an account
@@ -214,6 +227,7 @@ export function Auth({ onLogin }) {
                 onClick={() => {
                   setMode('login');
                   setError('');
+                  setFieldErrors({});
                 }}
               >
                 Back to sign in

@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useState, useContext, createContext } from 'react';
 import { CalendarDays, Eye, EyeOff, Receipt } from 'lucide-react';
 
 export function Icon({ icon: I, ...props }) {
@@ -51,24 +51,91 @@ export function PasswordInput(props) {
   );
 }
 
-export function Field({ label, children, ...props }) {
-  const generatedId = useId();
-  if (!children && props.type === 'password') {
-    const id = props.id || generatedId;
-    return (
-      <div className="field">
-        <span>
-          <label htmlFor={id}>{label}</label>
-        </span>
-        <PasswordInput {...props} id={id} />
-      </div>
-    );
+const ValidationContext = createContext(null);
+export function ValidatedForm({
+  validate,
+  onSubmit,
+  onAttempt,
+  serverErrors = {},
+  children,
+  ...props
+}) {
+  const [errors, setErrors] = useState({});
+  async function submit(event) {
+    event.preventDefault();
+    onAttempt?.();
+    const next = validate();
+    setErrors(next);
+    if (Object.keys(next).length) {
+      const field = Array.from(event.currentTarget.elements).find((element) => next[element.name]);
+      field?.focus?.();
+      return;
+    }
+    await onSubmit(event);
   }
   return (
-    <label className="field">
-      <span>{label}</span>
-      {children || (props.type === 'date' ? <DateInput {...props} /> : <input {...props} />)}
-    </label>
+    <ValidationContext.Provider value={{ ...errors, ...serverErrors }}>
+      <form {...props} noValidate onSubmit={submit}>
+        {children}
+      </form>
+    </ValidationContext.Provider>
+  );
+}
+export function FieldError({ name }) {
+  const errors = useContext(ValidationContext);
+  return errors?.[name] ? (
+    <span className="field-error" id={name + '-error'} role="alert">
+      {errors[name]}
+    </span>
+  ) : null;
+}
+export function Field({ label, children, ...props }) {
+  const generatedId = useId();
+  const errors = useContext(ValidationContext);
+  const id = props.id || generatedId;
+  const error = errors?.[props.name];
+  const errorId = id + '-error';
+  const inputProps = { ...props, id, 'aria-invalid': error ? true : undefined };
+  if (error)
+    inputProps['aria-describedby'] = [props['aria-describedby'], errorId].filter(Boolean).join(' ');
+  if (errors !== null) {
+    delete inputProps.maxLength;
+    delete inputProps.minLength;
+  }
+  const content = children ? (
+    React.Children.map(children, (child) => {
+      if (!React.isValidElement(child) || !['input', 'select', 'textarea'].includes(child.type))
+        return child;
+      const attributes = { id, name: props.name, 'aria-invalid': error ? true : undefined };
+      if (error)
+        attributes['aria-describedby'] = [child.props['aria-describedby'], errorId]
+          .filter(Boolean)
+          .join(' ');
+      if (errors !== null) {
+        attributes.maxLength = undefined;
+        attributes.minLength = undefined;
+      }
+      return React.cloneElement(child, attributes);
+    })
+  ) : props.type === 'password' ? (
+    <PasswordInput {...inputProps} />
+  ) : props.type === 'date' ? (
+    <DateInput {...inputProps} />
+  ) : (
+    <input {...inputProps} />
+  );
+  return (
+    <div className="field">
+      <span>
+        <label htmlFor={id}>{label}</label>
+      </span>
+      {content}
+      {error && (
+        <span className="field-error" id={errorId} role="alert">
+          {error}
+        </span>
+      )}
+    </div>
   );
 }
 

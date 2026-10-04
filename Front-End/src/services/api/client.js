@@ -6,6 +6,7 @@ export class ApiError extends Error {
     super(message, { cause });
     this.name = 'ApiError';
     this.status = status;
+    this.fields = cause?.response?.data?.errors || {};
     const retryAfter = Number(cause?.response?.headers?.['retry-after']);
     this.retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
   }

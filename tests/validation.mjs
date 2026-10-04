@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { nameError, emailError, phoneError, passwordError, categoriesError, textError, moneyError, validateCustomer, validateTransaction, validateAuth, validateRange } from '../Front-End/src/lib/validation.js';
+import { applyCommand } from '../Front-End/src/offline/ledger.js';
+const cases = JSON.parse(await readFile(new URL('./validation-cases.json', import.meta.url), 'utf8'));
+for (const c of cases) {
+  const result = c.kind === 'name' ? nameError(c.value) : c.kind === 'business' ? nameError(c.value, true) : c.kind === 'email' ? emailError(c.value, c.required ?? true) : c.kind === 'phone' ? phoneError(c.value) : c.kind === 'password' ? passwordError(c.value, c.fresh ?? true) : c.kind === 'categories' ? categoriesError(c.value) : textError(c.value, c.limit, 'Text', false, c.multiline);
+  assert.equal(!result, c.valid, JSON.stringify(c));
+}
+for (const amount of ['', '-1', '1e3', 'NaN', 'Infinity', '1.001', '999999999.01', '0x10', '1,000']) assert.ok(moneyError(amount), amount);
+for (const amount of ['0.01','500','123.45','999999999.00']) assert.equal(moneyError(amount), '');
+assert.equal(moneyError('0', true), ''); assert.ok(moneyError('0'));
+const legacy = {id: 1, name: 'Customer 123', phone: 'Old extension 2', email: '', notes: ''};
+assert.deepEqual(validateCustomer({...legacy, customerNotes: 'Updated note'}, legacy), {});
+assert.ok(validateCustomer({...legacy, customerNotes: ''}).name);
+assert.ok(validateCustomer({name: 'Jane', email: '', emailRemindersEnabled: true, customerNotes: ''}).email);
+const state = {business: {id: 1, categories: 'Supplies'}, today: '2026-10-04', customers: [{id: 1, name: 'Jane', archived: false}], entries: [], allocations: [], audits: []};
+const form = {amount: '500', paidNow: '0', customerId: 1, date: state.today, dueDate: '2026-10-05', notes: '', method: 'Cash'};
+assert.deepEqual(validateTransaction(form, 'Sale', 'Sale', state, 500), {});
+assert.ok(validateTransaction({...form, paidNow: '501'}, 'Sale', 'Sale', state, 500).paidNow);
+assert.ok(validateTransaction({...form, customerId: ''}, 'Sale', 'Sale', state, 500).customerId);
+assert.ok(validateTransaction({...form, date: '2026-02-30'}, 'Sale', 'Sale', state, 500).date);
+assert.ok(validateTransaction(form, 'Payment', 'Payment', state, 499).amount);
+assert.ok(validateAuth({email: 'invalid', password: ''}, 'login').email);
+assert.equal(validateAuth({email: 'valid@example.test', password: 'old'}, 'login').password, undefined);
+assert.ok(validateRange('2026-10-03','2026-10-02',state.today).to);
+assert.ok(validateRange('2024-01-01','2025-01-01',state.today).to);
+assert.ok(validateRange('2026-10-01','2026-10-05',state.today).to);
+assert.throws(() => applyCommand(structuredClone(state), {kind: 'customer-create', data: {name: 'J*h%hn', email: ''}, localCustomerId: -1}), /letters/);
+assert.throws(() => applyCommand(structuredClone(state), {kind: 'customer-create', data: {name: 'Jane', notes: 'x'.repeat(1001)}, localCustomerId: -1}), /1000/);
+console.log(`Passed ${cases.length} shared field cases and frontend/offline boundary checks.`);

@@ -1,16 +1,16 @@
+import { SearchForm } from '../components/SearchForm.jsx';
 import React, { useState } from 'react';
-import { Plus, Search, ChevronRight } from 'lucide-react';
+import { Plus, ChevronRight } from 'lucide-react';
 import { Button, Empty, Badge } from '../components/ui.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 import { PageStatus } from '../components/PageStatus.jsx';
-import { usePagedData, useDebouncedValue } from '../hooks/usePagedData.js';
+import { usePagedData } from '../hooks/usePagedData.js';
 import { getCustomerPage } from '../services/api/customerApi.js';
 import { money } from '../lib/formatters.js';
 
 export function CustomersPage({ state, customerBalance, overdue, select, open }) {
-  const [query, setQuery] = useState('');
+  const [keyword, setKeyword] = useState('');
   const [filter, setFilter] = useState('All');
-  const keyword = useDebouncedValue(query);
   const page = usePagedData(
     (number) => getCustomerPage(number, 10, { keyword, status: filter }),
     [keyword, filter, state],
@@ -29,18 +29,14 @@ export function CustomersPage({ state, customerBalance, overdue, select, open })
       </div>
       <section className="panel">
         <div className="list-toolbar">
-          <div className="search-box">
-            <Search size={18} />
-            <input
-              aria-label="Search customers"
-              placeholder="Search a customer…"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setP(0);
-              }}
-            />
-          </div>
+          <SearchForm
+            label="Search customers"
+            placeholder="Search a customer…"
+            onSearch={(value) => {
+              setKeyword(value);
+              setP(0);
+            }}
+          />
           <select
             aria-label="Customer status"
             value={filter}

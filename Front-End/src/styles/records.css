@@ -194,7 +194,7 @@
 .report-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   padding: 18px 22px;
   margin-bottom: 24px;
@@ -223,12 +223,32 @@
   color: var(--green);
   font-weight: 600;
 }
+.date-range-controls {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.report-controls .report-export {
+  margin-left: auto;
+}
 .date-fields {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+  min-width: 0;
 }
 .date-fields .field {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 135px);
+  gap: 6px;
+  align-items: center;
   margin: 0;
+}
+.date-fields .field > .field-error {
+  grid-column: 2;
 }
 .date-fields .field > span {
   font-size: 0.75rem;

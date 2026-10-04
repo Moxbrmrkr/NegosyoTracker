@@ -26,8 +26,10 @@ public class AuthService : IAuthService
 
     public async Task<MessageViewModel> RegisterAsync(RegisterViewModel request)
     {
+        InputRules.Require(("email", InputRules.EmailError(request.Email)));
         if (!_mail.Available)
             throw new RuleException("Email delivery is not configured.", 503);
+        InputRules.Require(("ownerName", InputRules.NameError(request.OwnerName)), ("businessName", InputRules.NameError(request.BusinessName, true)), ("password", InputRules.PasswordError(request.Password)));
         var name = Ledger.Text(request.BusinessName, 100);
         var ownerName = Ledger.Text(request.OwnerName, 100);
         if (name.Length == 0 || ownerName.Length == 0)
@@ -38,8 +40,8 @@ public class AuthService : IAuthService
         await _unitOfWork.SaveChangesAsync();
         var owner = new Owner
         {
-            UserName = request.Email.Trim(),
-            Email = request.Email.Trim(),
+            UserName = InputRules.Clean(request.Email),
+            Email = InputRules.Clean(request.Email),
             BusinessId = business.Id
         };
         var result = await _users.CreateAsync(owner, request.Password);
@@ -58,7 +60,8 @@ public class AuthService : IAuthService
 
     public async Task<MessageViewModel> LoginAsync(LoginViewModel request)
     {
-        var owner = await _users.FindByEmailAsync(request.Email.Trim());
+        InputRules.Require(("email", InputRules.EmailError(request.Email)), ("password", InputRules.PasswordError(request.Password, false)));
+        var owner = await _users.FindByEmailAsync(InputRules.Clean(request.Email));
         var result = owner == null ? SignInResult.Failed : await _signIn.PasswordSignInAsync(owner, request.Password, false, true);
         if (!result.Succeeded)
             throw new RuleException("Unable to sign in. Check your details and verify your email, or try again later.", 401);
@@ -70,7 +73,8 @@ public class AuthService : IAuthService
 
     public async Task<MessageViewModel> VerifyAsync(TokenViewModel request)
     {
-        var owner = await _users.FindByEmailAsync(request.Email);
+        InputRules.Require(("email", InputRules.EmailError(request.Email)));
+        var owner = await _users.FindByEmailAsync(InputRules.Clean(request.Email));
         if (owner == null || owner.EmailConfirmed)
             throw new RuleException("This verification link is invalid or already used.");
         if (!(await _users.ConfirmEmailAsync(owner, request.Token)).Succeeded)
@@ -83,9 +87,10 @@ public class AuthService : IAuthService
 
     public async Task<MessageViewModel> ForgotAsync(EmailViewModel request)
     {
+        InputRules.Require(("email", InputRules.EmailError(request.Email)));
         if (!_mail.Available)
             throw new RuleException("Email delivery is not configured.", 503);
-        var owner = await _users.FindByEmailAsync(request.Email.Trim());
+        var owner = await _users.FindByEmailAsync(InputRules.Clean(request.Email));
         if (owner is { EmailConfirmed: true })
         {
             var token = await _users.GeneratePasswordResetTokenAsync(owner);
@@ -100,9 +105,11 @@ public class AuthService : IAuthService
 
     public async Task<MessageViewModel> ResetAsync(TokenViewModel request)
     {
-        var owner = await _users.FindByEmailAsync(request.Email);
+        InputRules.Require(("email", InputRules.EmailError(request.Email)));
+        var owner = await _users.FindByEmailAsync(InputRules.Clean(request.Email));
         if (owner == null)
             throw new RuleException("Reset link is invalid or expired.");
+        InputRules.Require(("password", InputRules.PasswordError(request.Password)));
         var result = await _users.ResetPasswordAsync(owner, request.Token, request.Password ?? "");
         if (!result.Succeeded)
             throw new RuleException(string.Join(" ", result.Errors
@@ -121,6 +128,7 @@ public class AuthService : IAuthService
     public async Task ChangePasswordAsync(PasswordViewModel request, ClaimsPrincipal principal)
     {
         var owner = await CurrentOwner.GetAsync(principal, _users);
+        InputRules.Require(("currentPassword", InputRules.PasswordError(request.CurrentPassword, false)), ("newPassword", InputRules.PasswordError(request.NewPassword)));
         var result = await _users.ChangePasswordAsync(owner, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded)
             throw new RuleException(string.Join(" ", result.Errors

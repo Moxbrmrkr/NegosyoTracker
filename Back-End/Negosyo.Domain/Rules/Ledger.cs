@@ -9,7 +9,9 @@ public static class Ledger
 
     public static string Text(string? value, int maxLength = 1000)
     {
-        var trimmed = (value ?? "").Trim();
+        var trimmed = InputRules.Clean(value);
+        var error = InputRules.TextError(value, maxLength, "Text", multiline: true);
+        if (error != null) throw new RuleException(error);
         if (trimmed.Length > maxLength)
         {
             throw new RuleException($"Text must be at most {maxLength} characters.");

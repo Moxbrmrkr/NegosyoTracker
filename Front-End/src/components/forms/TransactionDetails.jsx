@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
-import { Button, Field, Badge } from '../ui.jsx';
+import { Button, Field, Badge, ValidatedForm } from '../ui.jsx';
 import { money, shortDate, paymentMethodLabel } from '../../lib/formatters.js';
 
 export function TransactionDetails({
@@ -14,6 +14,10 @@ export function TransactionDetails({
   setVoidMode,
   submit,
   onSaveNotes,
+  validateNotes,
+  validateVoid,
+  fieldErrors,
+  clearErrors,
 }) {
   return (
     <>
@@ -73,8 +77,13 @@ export function TransactionDetails({
           </>
         )}
       </dl>
-      <form onSubmit={onSaveNotes}>
-        <Field label="Edit notes">
+      <ValidatedForm
+        onSubmit={onSaveNotes}
+        validate={validateNotes}
+        serverErrors={fieldErrors}
+        onAttempt={clearErrors}
+      >
+        <Field name="notes" label="Edit notes">
           <textarea
             value={form.notes}
             maxLength={1000}
@@ -82,18 +91,24 @@ export function TransactionDetails({
           />
         </Field>
         <Button disabled={busy || form.notes === entry.notes}>Save notes</Button>
-      </form>
+      </ValidatedForm>
       <div style={{ height: 24 }} />
       {!entry.voidedAt &&
         entry.kind !== 'Debt' &&
         !(entry.kind === 'Payment' && entry.saleId) &&
         (voidMode ? (
-          <form onSubmit={submit}>
+          <ValidatedForm
+            onSubmit={submit}
+            validate={validateVoid}
+            serverErrors={fieldErrors}
+            onAttempt={clearErrors}
+          >
             <div className="notice warning">
               This reverses an incorrect entry and keeps its history. A real refund should be
               recorded through a separate refund workflow.
             </div>
             <Field
+              name="reason"
               label="Reason for voiding"
               required
               minLength={3}
@@ -104,7 +119,7 @@ export function TransactionDetails({
             <Button kind="danger full" disabled={busy}>
               Confirm void
             </Button>
-          </form>
+          </ValidatedForm>
         ) : (
           <Button kind="danger" icon={Trash2} onClick={() => setVoidMode(true)}>
             Void incorrect entry

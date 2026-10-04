@@ -85,13 +85,12 @@ public class CustomerService : ICustomerService
     }
     internal static void Fill(Customer customer, CustomerViewModel request)
     {
+        InputRules.Customer(request, customer);
         customer.Name = Ledger.Text(request.Name, 100);
         if (customer.Name == "")
             throw new RuleException("Customer name is required.");
         customer.Phone = Ledger.Text(request.Phone, 40);
         customer.Email = Ledger.Text(request.Email, 254);
-        if (customer.Email != "" && !System.Net.Mail.MailAddress.TryCreate(customer.Email, out _))
-            throw new RuleException("Enter a valid email address.");
         customer.Notes = Ledger.Text(request.Notes);
         if (request.EmailRemindersEnabled && customer.Email == "")
             throw new RuleException("Provide the customer's email address before enabling reminders.");

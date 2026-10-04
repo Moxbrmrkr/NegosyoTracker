@@ -83,7 +83,9 @@ public class OfflineService(AppDb db, UserManager<Owner> users, IBusinessService
                 else
                 {
                     if (entry.VoidedAt != null) throw new RuleException("A voided transaction cannot be edited.", 409);
-                    var notes = Ledger.Text(Read<NotesViewModel>(command.Data).Notes);
+                    var requestNotes = Read<NotesViewModel>(command.Data).Notes;
+                    InputRules.Notes(requestNotes);
+                    var notes = Ledger.Text(requestNotes);
                     entry.Notes = notes;
                     audits.Add(Ledger.Log(owner.BusinessId, owner.Id, "Edited transaction notes", entry.Id, "Previous: " + old.Notes + " | New: " + notes));
                 }

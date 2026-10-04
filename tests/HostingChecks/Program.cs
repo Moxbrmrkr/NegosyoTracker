@@ -26,6 +26,8 @@ void Check(bool condition, string description)
     Console.WriteLine("PASS " + description);
 }
 
+ValidationChecks.Run(Check);
+
 foreach (var method in new[] { "Cash", "GCash", "Bank transfer", "Credit card", "Debit card" })
     Check(Negosyo.Domain.Rules.Ledger.Method(method) == method, "Payment method accepted: " + method);
 try

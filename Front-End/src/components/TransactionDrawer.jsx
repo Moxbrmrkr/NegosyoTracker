@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Check, LoaderCircle } from 'lucide-react';
-import { Button } from './ui.jsx';
+import {
+  validateCustomer,
+  validateTransaction,
+  validateNotes,
+  validateVoid,
+} from '../lib/validation.js';
+import { Button, ValidatedForm } from './ui.jsx';
 import { addDays } from '../lib/formatters.js';
 import { createCustomer, updateCustomer } from '../services/api/customerApi.js';
 import {
@@ -42,6 +48,7 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [voidMode, setVoidMode] = useState(false);
   const submission = useRef({ key: crypto.randomUUID(), payload: '' });
   const panel = useRef();
@@ -136,7 +143,12 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
       await updateTransactionNotes(entry.id, form.notes);
       await onSaved();
     } catch (e) {
-      setError(e.message);
+      setFieldErrors(
+        kind === 'Customer' && e.fields?.notes
+          ? { ...e.fields, customerNotes: e.fields.notes }
+          : e.fields || {},
+      );
+      setError(Object.keys(e.fields || {}).length ? '' : e.message);
     } finally {
       setBusy(false);
     }
@@ -144,10 +156,6 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (kind === 'Customer' && form.emailRemindersEnabled && !form.email.trim()) {
-      setError("Provide the customer's email address before enabling reminders.");
-      return;
-    }
     setBusy(true);
     setError('');
     try {
@@ -185,7 +193,12 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
       }
       await onSaved();
     } catch (e) {
-      setError(e.message);
+      setFieldErrors(
+        kind === 'Customer' && e.fields?.notes
+          ? { ...e.fields, customerNotes: e.fields.notes }
+          : e.fields || {},
+      );
+      setError(Object.keys(e.fields || {}).length ? '' : e.message);
     } finally {
       setBusy(false);
     }
@@ -248,10 +261,29 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
                 setVoidMode={setVoidMode}
                 submit={submit}
                 onSaveNotes={saveNotes}
+                validateNotes={() => validateNotes(form.notes)}
+                validateVoid={() => validateVoid(form.reason)}
+                fieldErrors={fieldErrors}
+                clearErrors={() => {
+                  setFieldErrors({});
+                  setError('');
+                }}
               />
             )
           ) : (
-            <form onSubmit={submit}>
+            <ValidatedForm
+              onSubmit={submit}
+              onAttempt={() => {
+                setFieldErrors({});
+                setError('');
+              }}
+              serverErrors={fieldErrors}
+              validate={() =>
+                kind === 'Customer'
+                  ? validateCustomer(form, existing)
+                  : validateTransaction(form, kind, type, state, debtPage.data.activeTotal)
+              }
+            >
               {kind === 'Customer' ? (
                 <CustomerFields form={form} set={set} existing={existing} />
               ) : (
@@ -307,7 +339,7 @@ export function Drawer({ drawer, state, onClose, onSaved }) {
                   Cancel
                 </Button>
               </div>
-            </form>
+            </ValidatedForm>
           )}
         </div>
       </section>

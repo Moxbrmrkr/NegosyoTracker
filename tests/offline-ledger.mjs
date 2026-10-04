@@ -5,7 +5,7 @@ const state = { business: { id: 1, categories: 'Supplies,Transport' }, today, cu
 let next = -1;
 const cmd = (kind, data, entityId) => ({ key: crypto.randomUUID(), at: new Date().toISOString(), kind, data, entityId,
   localCustomerId: next--, localEntryIds: { Sale: next--, Payment: next--, Debt: next--, Loan: next--, Opening: next--, Expense: next-- } });
-const customer = cmd('customer-create', { name: 'José & Ana', phone: '', email: '', notes: '', archived: false });
+const customer = cmd('customer-create', { name: 'José Ana', phone: '', email: '', notes: '', archived: false });
 applyCommand(state, customer);
 const customerId = customer.localCustomerId;
 const credit = cmd('transaction-create', { kind: 'Sale', amount: 500, paidNow: 100, customerId, date: today, dueDate: today, method: 'Cash', notes: '' });

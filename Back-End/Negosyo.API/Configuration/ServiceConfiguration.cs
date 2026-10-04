@@ -36,9 +36,10 @@ public static class ServiceConfiguration
 
         builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
-                new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new ErrorViewModel
-                {
-                    Error = "Provide valid values for the required fields."
+                new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new {
+                    error = "Provide valid values for the required fields.",
+                    errors = context.ModelState.Where(item => item.Value?.Errors.Count > 0)
+                        .ToDictionary(item => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(item.Key.Split('.').Last()), item => "Provide a valid value for this field.")
                 }));
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<IBalanceRepository, BalanceRepository>();
@@ -70,6 +71,7 @@ public static class ServiceConfiguration
         builder.Services.AddIdentity<Owner, IdentityRole<int>>(options =>
         {
             options.User.RequireUniqueEmail = true;
+            options.User.AllowedUserNameCharacters = string.Empty; // Email syntax is validated before account creation.
             options.Password.RequiredLength = 10;
             options.SignIn.RequireConfirmedEmail = true;
             options.Lockout.MaxFailedAccessAttempts = 5;

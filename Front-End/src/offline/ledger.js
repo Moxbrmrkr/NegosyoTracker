@@ -1,3 +1,11 @@
+import {
+  cleanText,
+  textError,
+  validateCustomer,
+  validateNotes,
+  validateVoid,
+  requireValid,
+} from '../lib/validation.js';
 export const todayInManila = () =>
   new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Manila',
@@ -10,8 +18,9 @@ const fail = (message) => {
 };
 export const cents = (value) => Math.round(Number(value) * 100);
 const text = (value, limit = 1000) => {
-  const result = String(value ?? '').trim();
-  if (result.length > limit) fail(`Use at most ${limit} characters.`);
+  const result = cleanText(value);
+  const error = textError(value, limit, 'Text', false, true);
+  if (error) fail(error);
   return result;
 };
 const amount = (value, zero = false) => {
@@ -67,9 +76,13 @@ const customerBody = (data) => ({
 export function applyCommand(state, command) {
   const data = command.data;
   if (command.kind.startsWith('customer-')) {
+    const previous =
+      command.kind === 'customer-update'
+        ? state.customers.find((c) => c.id === command.entityId)
+        : null;
+    requireValid(validateCustomer({ ...data, customerNotes: data.notes }, previous));
     const body = customerBody(data);
     if (!body.name) fail('Customer name is required.');
-    if (body.email && !/^[^\s@]+@[^\s@]+$/.test(body.email)) fail('Enter a valid email address.');
     if (body.emailRemindersEnabled && !body.email)
       fail('Provide an email address before enabling reminders.');
     if (command.kind === 'customer-create')
@@ -179,8 +192,11 @@ export function applyCommand(state, command) {
     const entry = state.entries.find((e) => e.id === command.entityId);
     if (!entry) fail('Transaction is unavailable.');
     if (entry.voidedAt) fail('This transaction is already voided.');
-    if (command.kind === 'notes') entry.notes = text(data.notes);
-    else if (command.kind === 'void') {
+    if (command.kind === 'notes') {
+      requireValid(validateNotes(data.notes));
+      entry.notes = text(data.notes);
+    } else if (command.kind === 'void') {
+      requireValid(validateVoid(data.reason));
       const reason = text(data.reason, 500);
       if (reason.length < 3) fail('Provide a reason for voiding.');
       if (entry.kind === 'Debt' || (entry.kind === 'Payment' && entry.saleId))

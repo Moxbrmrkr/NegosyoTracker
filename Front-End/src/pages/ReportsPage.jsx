@@ -1,7 +1,8 @@
 import { exportReport } from '../services/api/reportApi.js';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { validateRange } from '../lib/validation.js';
 import { Download, ShoppingBag, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
-import { Button, Field } from '../components/ui.jsx';
+import { Button, Field, ValidatedForm } from '../components/ui.jsx';
 import { Stat } from '../components/StatCard.jsx';
 import { Chart } from '../components/CashChart.jsx';
 import { money, shortDate } from '../lib/formatters.js';
@@ -17,50 +18,68 @@ export function ReportsPage({
   reportBusy,
   reportError,
 }) {
+  const [draft, setDraft] = useState(range);
+  useEffect(() => {
+    setDraft(range);
+  }, [range]);
+  const changed = draft?.from !== range?.from || draft?.to !== range?.to;
   return (
     <>
-      <section className="panel report-controls">
+      <ValidatedForm
+        className="panel report-controls"
+        validate={() => validateRange(draft?.from, draft?.to, state.today)}
+        onSubmit={() => {
+          setPeriod('Custom');
+          setRange(draft);
+        }}
+      >
         <div className="segments">
           {['Today', 'This week', 'This month'].map((p) => (
             <button
               key={p}
               className={period === p ? 'selected' : ''}
+              type="button"
               onClick={() => datePreset(p)}
             >
               {p}
             </button>
           ))}
         </div>
-        <div className="date-fields">
-          <Field
-            label="From"
-            type="date"
-            value={range?.from || ''}
-            max={state.today}
-            onChange={(e) => {
-              setPeriod('Custom');
-              setRange((r) => ({ ...r, from: e.target.value }));
-            }}
-          />
-          <Field
-            label="To"
-            type="date"
-            value={range?.to || ''}
-            max={state.today}
-            onChange={(e) => {
-              setPeriod('Custom');
-              setRange((r) => ({ ...r, to: e.target.value }));
-            }}
-          />
+        <div className="date-range-controls">
+          <div className="date-fields">
+            <Field
+              name="from"
+              label="From"
+              type="date"
+              value={draft?.from || ''}
+              max={state.today}
+              onChange={(e) => {
+                setDraft((r) => ({ ...r, from: e.target.value }));
+              }}
+            />
+            <Field
+              name="to"
+              label="To"
+              type="date"
+              value={draft?.to || ''}
+              max={state.today}
+              onChange={(e) => {
+                setDraft((r) => ({ ...r, to: e.target.value }));
+              }}
+            />
+          </div>
+          <Button type="submit">Apply dates</Button>
         </div>
         <Button
+          type="button"
           icon={Download}
-          disabled={!report || reportBusy}
+          className="button report-export"
+          disabled={!report || reportBusy || changed}
           onClick={() => exportReport(range.from, range.to)}
         >
           Export CSV
         </Button>
-      </section>
+      </ValidatedForm>
       {reportError && <div className="notice error">{reportError}</div>}
       {reportBusy ? (
         <div className="loading-inline">Calculating your report…</div>

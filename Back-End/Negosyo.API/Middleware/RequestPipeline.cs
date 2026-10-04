@@ -40,7 +40,8 @@ public static class RequestPipeline
             {
                 context.Response.StatusCode = e.Status;
                 await context.Response.WriteAsJsonAsync(new {
-                    error = e.Message
+                    error = e.Message,
+                    errors = e.Fields
                 });
             }
             catch (BadHttpRequestException e)

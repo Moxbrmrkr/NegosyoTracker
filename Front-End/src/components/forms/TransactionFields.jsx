@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 import { Field } from '../ui.jsx';
 import { money, shortDate } from '../../lib/formatters.js';
+import { moneyError } from '../../lib/validation.js';
 
 export function TransactionFields({
   kind,
@@ -20,24 +21,16 @@ export function TransactionFields({
   balanceError,
   selectedBalanceUnavailable,
 }) {
-  const customerSelect = useRef(null);
+  const amountValid = !moneyError(form.amount);
+  const balancePreviewValid =
+    amountValid && !moneyError(form.paidNow, true) && Number(form.paidNow) <= Number(form.amount);
   const requiresCustomer = kind !== 'Sale' || pending > 0;
-  const customerError = customers.length
-    ? 'Choose a named customer so the unpaid balance can be tracked.'
-    : 'Add a customer on the Customers page first. A walk-in sale must be fully paid.';
-
-  useEffect(() => {
-    const validCustomer = customers.some((customer) => customer.id === form.customerId);
-    customerSelect.current?.setCustomValidity(
-      requiresCustomer && !validCustomer ? customerError : '',
-    );
-  }, [requiresCustomer, form.customerId, customers, customerError]);
 
   return (
     <>
       {kind === 'Utang' && (
         <>
-          <Field label="What did you give?">
+          <Field name="kind" label="What did you give?">
             <select value={type} onChange={(e) => setType(e.target.value)}>
               <option value="Sale">Products / services on credit</option>
               <option value="Loan">Money lent (cash loan)</option>
@@ -54,8 +47,9 @@ export function TransactionFields({
         </>
       )}
       <Field
+        name="amount"
         label={kind === 'Payment' ? 'Amount received' : 'Amount (PHP)'}
-        type="number"
+        type="text"
         inputMode="decimal"
         min="0.01"
         max="999999999"
@@ -66,6 +60,7 @@ export function TransactionFields({
         required
       />
       <Field
+        name="date"
         label="Date"
         type="date"
         min="2000-01-01"
@@ -75,9 +70,11 @@ export function TransactionFields({
         required
       />
       {kind !== 'Expense' && (
-        <Field label={kind === 'Sale' ? 'Customer (required for credit)' : 'Customer'}>
+        <Field
+          name="customerId"
+          label={kind === 'Sale' ? 'Customer (required for credit)' : 'Customer'}
+        >
           <select
-            ref={customerSelect}
             required={requiresCustomer}
             aria-describedby="transaction-customer-help"
             value={form.customerId}
@@ -110,8 +107,10 @@ export function TransactionFields({
       {kind === 'Sale' && (
         <>
           <Field
+            name="paidNow"
             label="Amount paid now"
-            type="number"
+            type="text"
+            inputMode="decimal"
             min="0"
             max={form.amount || 0}
             step="0.01"
@@ -119,17 +118,23 @@ export function TransactionFields({
             onChange={(e) => set('paidNow', e.target.value)}
             required
           />
-          <button type="button" className="text-link" onClick={() => set('paidNow', form.amount)}>
+          <button
+            type="button"
+            className="text-link"
+            disabled={!amountValid}
+            onClick={() => set('paidNow', form.amount)}
+          >
             Mark as fully paid
           </button>
           <div className="amount-summary">
             <span>Remaining utang</span>
-            <strong>{money(Math.max(0, pending))}</strong>
+            <strong>{balancePreviewValid ? money(Math.max(0, pending)) : '—'}</strong>
           </div>
         </>
       )}
       {(kind === 'Utang' || (kind === 'Sale' && pending > 0)) && (
         <Field
+          name="dueDate"
           label="Due date"
           type="date"
           min={form.date}
@@ -140,7 +145,7 @@ export function TransactionFields({
       )}
       {kind === 'Payment' && (
         <>
-          <Field label="Apply payment to">
+          <Field name="debtId" label="Apply payment to">
             <select
               value={form.debtId}
               onChange={(e) => set('debtId', e.target.value === '' ? '' : Number(e.target.value))}
@@ -182,7 +187,7 @@ export function TransactionFields({
         kind === 'Payment' ||
         type === 'Loan' ||
         (kind === 'Sale' && Number(form.paidNow) > 0)) && (
-        <Field label={type === 'Loan' ? 'Money given via' : 'Payment method'}>
+        <Field name="method" label={type === 'Loan' ? 'Money given via' : 'Payment method'}>
           <select value={form.method} onChange={(e) => set('method', e.target.value)}>
             <option>Cash</option>
             <option>GCash</option>
@@ -193,7 +198,7 @@ export function TransactionFields({
         </Field>
       )}
       {kind === 'Expense' && (
-        <Field label="Category">
+        <Field name="category" label="Category">
           <select value={form.category} onChange={(e) => set('category', e.target.value)}>
             {state.business.categories.split(',').map((c) => (
               <option key={c}>{c}</option>
@@ -201,7 +206,7 @@ export function TransactionFields({
           </select>
         </Field>
       )}
-      <Field label="Notes (optional)">
+      <Field name="notes" label="Notes (optional)">
         <textarea
           value={form.notes}
           onChange={(e) => set('notes', e.target.value)}

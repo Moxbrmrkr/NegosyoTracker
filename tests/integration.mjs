@@ -674,6 +674,32 @@ const stranger = new Client();
 await stranger.call('/offline/snapshot', undefined, 'GET', null, 401);
 await oc.call('/offline/sync', { key: randomUUID(), businessId: offlineSnapshot.businessId, kind: 'notes', entityId: originalSale.id, data: null, expected: null }, 'POST', null, 400);
 check(true, 'offline endpoints require authentication and reject malformed data');
+// Submit validation is authoritative for direct API calls and offline sync.
+const validated = (await owner('Validation checks')).c;
+const rejectedCustomer = await validated.call('/customers', {name: 'J*h%hn G@br13l', phone: 'abc123', email: 'bad', notes: 'x'.repeat(1001)}, 'POST', null, 400);
+check(rejectedCustomer.errors.name && rejectedCustomer.errors.phone && rejectedCustomer.errors.email && rejectedCustomer.errors.notes,
+  'direct customer API returns field errors for symbols, phone, email and oversized notes');
+check((await validated.call('/state')).customers.length === 0, 'invalid customer submissions leave no partial record');
+const literal = "O'Connor paid ₱500. <script>alert(1)</script> '; DROP TABLE tb_customers; --";
+const normalizedCustomer = (await validated.call('/customers', {name: 'Jo\u0301se\u0301 O’Connor', phone: '+63 912 345 6789', email: "o'connor+tag@example.test", notes: literal})).id;
+const normalizedState = await validated.call('/state');
+check(normalizedState.customers[0].name === 'Jósé O’Connor' && normalizedState.customers[0].notes === literal,
+  'legitimate Unicode names and apostrophes are preserved; script and SQL-like notes remain literal data');
+await validated.tx({kind: 'Sale', amount: 10, paidNow: 10, date: today, method: 'Cash', notes: literal});
+const badAmount = await validated.tx({kind: 'Sale', amount: 1.001, paidNow: 0, customerId: normalizedCustomer, date: today, dueDate: today, notes: ''}, randomUUID(), 400);
+check(!!badAmount.errors.amount && (await validated.call('/state')).entries.filter(e => e.kind === 'Sale').length === 1,
+  'invalid money is rejected with an amount error and no partial ledger entries');
+const validationSnapshot = await validated.call('/offline/snapshot');
+const invalidKey = randomUUID();
+const invalidWire = {key: invalidKey, businessId: validationSnapshot.businessId, kind: 'customer-create', data: {name: 'Invalid123', email: ''}, expected: null};
+const badOffline = await validated.call('/offline/sync', invalidWire, 'POST', null, 400);
+check(!!badOffline.errors.name, 'offline sync cannot bypass name validation');
+await validated.call('/offline/sync', {...invalidWire, data: {name: 'Valid customer', email: ''}});
+check((await validated.call('/state')).customers.length === 2, 'a rejected sync key can be corrected without a poisoned receipt');
+const badNewPassword = await validated.call('/auth/password', {currentPassword: 'Local-Preview!2026', newPassword: 'Abc1!' + 'x'.repeat(124)}, 'POST', null, 400);
+check(!!badNewPassword.errors.newPassword, 'password changes reject oversized new passwords without changing the current password');
+const malformedEmail = await (new Client()).call('/auth/login', {email: 'not-an-email', password: 'existing'}, 'POST', null, 400);
+check(!!malformedEmail.errors.email, 'authentication endpoints validate email syntax before login');
 if (process.env.PREVIEW_LOGIN_FILE)
   await writeFile(
     process.env.PREVIEW_LOGIN_FILE,

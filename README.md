@@ -184,3 +184,7 @@ Run `dotnet run --project tests/HostingChecks` for offline hosting checks (no ex
 ## Offline PWA
 
 Prepared devices can add records, record payments, edit customer details/notes, void records and view reports offline. Changes sync when the app is open and connected. First login and account operations require internet. Before deploying this version, run [deployment/offline-sync.sql](deployment/offline-sync.sql). See [deployment/offline.md](deployment/offline.md) for setup, conflict review and device storage limitations.
+
+## Field validation
+
+Forms show field errors after submission. See [deployment/validation.md](deployment/validation.md) for rules, legacy-record handling and validation checks. No new database script is required for this update.

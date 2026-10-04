@@ -1,3 +1,4 @@
+import { validateSearch, requireValid, validateRange } from '../lib/validation.js';
 import { apiClient } from '../services/api/client.js';
 import { locked, read, write, remove } from './storage.js';
 import { applyCommand, project, translate, paginate, debts, reportFor, cents } from './ledger.js';
@@ -248,6 +249,7 @@ export async function transactionPage(page, size, filters = {}) {
           ? !e.voidedAt
           : true),
   );
+  requireValid(validateSearch(filters.keyword));
   const q = filters.keyword?.trim().toLowerCase();
   if (q)
     rows = rows.filter(
@@ -260,6 +262,7 @@ export async function transactionPage(page, size, filters = {}) {
 }
 export async function customerPage(page, size, filters = {}) {
   const state = await localState();
+  requireValid(validateSearch(filters.keyword));
   const q = filters.keyword?.trim().toLowerCase();
   const rows = state.customers
     .filter(
@@ -289,11 +292,16 @@ export async function transactionDetails(id) {
   if (!entry) throw new Error('Record unavailable on this device. Sync and try again.');
   return entry;
 }
-export const localReport = async (from, to) => reportFor(await localState(), from, to);
+export const localReport = async (from, to) => {
+  const state = await localState();
+  requireValid(validateRange(from, to, state.today));
+  return reportFor(state, from, to);
+};
 export const localAudits = async (page, size) =>
   paginate((await localState()).audits, page, size, 0);
 export async function exportLocal(from, to) {
   const state = await localState();
+  requireValid(validateRange(from, to, state.today));
   const cell = (value) =>
     '"' +
     String(value ?? '')

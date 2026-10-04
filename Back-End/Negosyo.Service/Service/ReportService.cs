@@ -25,6 +25,7 @@ public class ReportService : IReportService
     public async Task<ReportViewModel> GetAsync(string from, string to, ClaimsPrincipal principal)
     {
         var owner = await CurrentOwner.GetAsync(principal, _users);
+        InputRules.ReportRange(from, to);
         var start = Ledger.Date(from);
         var end = Ledger.Date(to);
         if (end < start)
@@ -37,6 +38,7 @@ public class ReportService : IReportService
     public async Task<byte[]> ExportAsync(string from, string to, ClaimsPrincipal principal)
     {
         var owner = await CurrentOwner.GetAsync(principal, _users);
+        InputRules.ReportRange(from, to);
         var start = Ledger.Date(from);
         var end = Ledger.Date(to);
         if (end < start)

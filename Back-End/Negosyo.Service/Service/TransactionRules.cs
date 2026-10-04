@@ -6,6 +6,7 @@ internal static class TransactionRules
 {
     public static async Task RecordAsync(ITransactionRepository repository, IBalanceRepository balances, ICustomerRepository customers, IBusinessRepository businesses, IAuditRepository audits, IUnitOfWork unitOfWork, int businessId, int ownerId, TransactionViewModel request)
     {
+        InputRules.Transaction(request);
         Money(request.Amount);
         var date = Date(request.Date);
         var notes = Text(request.Notes);
@@ -112,6 +113,7 @@ internal static class TransactionRules
 
     public static async Task VoidAsync(ITransactionRepository repository, IAuditRepository audits, int businessId, int ownerId, int id, string reason)
     {
+        InputRules.Void(reason);
         reason = Text(reason, 500);
         if (reason.Length < 3)
             throw new RuleException("Provide a reason for voiding.");

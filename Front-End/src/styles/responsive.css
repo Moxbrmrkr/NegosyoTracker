@@ -358,12 +358,23 @@
     padding: 16px;
     gap: 18px;
   }
+  .date-range-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
   .date-fields {
     width: 100%;
+    flex-direction: column;
+    gap: 12px;
   }
   .date-fields .field {
-    flex: 1;
+    grid-template-columns: 36px minmax(0, 1fr);
     min-width: 0;
+  }
+  .report-controls .report-export {
+    margin-left: 0;
+    width: 100%;
   }
   .date-fields input {
     width: 100%;

@@ -105,6 +105,7 @@ public class TransactionService : ITransactionService
         using var tx = await _unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         await _unitOfWork.LockBusinessAsync(owner.BusinessId);
         var entry = await _repository.FindForUpdateAsync(owner.BusinessId, id) ?? throw new RuleException("Transaction not found.", 404);
+        InputRules.Notes(request.Notes);
         var notes = Ledger.Text(request.Notes);
         var old = entry.Notes;
         entry.Notes = notes;

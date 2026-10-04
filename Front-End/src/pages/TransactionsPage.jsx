@@ -1,10 +1,9 @@
+import { SearchForm, DateFilterForm } from '../components/SearchForm.jsx';
 import React, { useState } from 'react';
-import { Search } from 'lucide-react';
-import { DateInput } from '../components/ui.jsx';
 import { Pagination } from '../components/Pagination.jsx';
 import { TransactionList } from '../components/TransactionList.jsx';
 import { PageStatus } from '../components/PageStatus.jsx';
-import { usePagedData, useDebouncedValue } from '../hooks/usePagedData.js';
+import { usePagedData } from '../hooks/usePagedData.js';
 import { getTransactionPage } from '../services/api/transactionApi.js';
 import { money } from '../lib/formatters.js';
 
@@ -16,10 +15,9 @@ export function TransactionsPage({
   customerId,
   embedded = false,
 }) {
-  const [query, setQuery] = useState('');
+  const [keyword, setKeyword] = useState('');
   const [filter, setFilter] = useState(type === 'History' ? 'All' : 'Active');
   const [date, setDate] = useState('');
-  const keyword = useDebouncedValue(query);
   const kind = type === 'Sales' ? 'Sale' : type === 'Expenses' ? 'Expense' : undefined;
   const page = usePagedData(
     (number) =>
@@ -40,22 +38,12 @@ export function TransactionsPage({
   const content = (
     <>
       <div className="list-toolbar">
-        <div className="search-box">
-          <Search size={18} />
-          <input
-            aria-label={'Search ' + type.toLowerCase()}
-            placeholder="Search customer, notes, category or exact amount…"
-            value={query}
-            onChange={(event) => change(setQuery, event.target.value)}
-          />
-        </div>
-        <DateInput
-          placeholder="All dates"
-          aria-label="Filter by date"
-          type="date"
-          value={date}
-          onChange={(event) => change(setDate, event.target.value)}
+        <SearchForm
+          label={'Search ' + type.toLowerCase()}
+          placeholder="Search customer, notes, category or exact amount…"
+          onSearch={(value) => change(setKeyword, value)}
         />
+        <DateFilterForm onApply={(value) => change(setDate, value)} />
         <select
           aria-label="Record status"
           value={filter}

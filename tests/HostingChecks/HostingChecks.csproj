@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../validation-cases.json" Link="validation-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../Back-End/Negosyo.API/Negosyo.API.csproj" />
   </ItemGroup>
 </Project>
